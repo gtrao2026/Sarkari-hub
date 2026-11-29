@@ -10,9 +10,10 @@ const FILE = { jobs: 'jobs', admit: 'admit', results: 'results', key: 'answerkey
 const OFFICIAL = /\.(gov|nic|ac|edu)\.in|\.gov\.in|ibps\.in|\.org\.in/i;
 const JUNK = /\bto pdf\b|pdf to|word to|image to|converter|compress|merge|resize|photo|signature|typing|whatsapp|telegram|join |follow|subscribe|facebook|instagram|youtube|twitter|download app|app download|privacy|contact us|about us|disclaimer|calculator|resume|biodata|\btools?\b/i;
 const JUNKHOST = /(^|\.)(t\.me|wa\.me|whatsapp\.com|facebook\.com|instagram\.com|youtube\.com|youtu\.be|twitter\.com|x\.com|play\.google\.com|linkedin\.com)$/i;
-const LINKS = [['apply', /apply|registration|online form|login/i, 'Apply Online'], ['admit', /admit|hall ticket|call letter/i, 'Download Admit Card'],
-  ['city', /\bcity\b|intimation|slip/i, 'Check Exam City / Slip'], ['result', /result|score ?card|merit|cut ?off/i, 'Check Result'], ['key', /answer key|response sheet/i, 'Download Answer Key'],
-  ['notice', /notif|notice|advertis|advt|brochure|bulletin|detailed/i, 'Download Notification'], ['syllabus', /syllabus|exam pattern/i, 'Download Syllabus'], ['site', /official|website|home ?page/i, 'Official Website']];
+const LINKS = [['apply', /apply|registration|online form/i, 'Apply Online'], ['login', /login|sign in/i, 'Candidate Login'], ['status', /status/i, 'Check Application Status'],
+  ['correction', /correction|edit form|modify/i, 'Correction / Edit Form'], ['key', /answer key|response sheet/i, 'Download Answer Key'], ['cutoff', /cut ?off/i, 'Check Cut Off'],
+  ['admit', /admit|hall ticket|call letter/i, 'Download Admit Card'], ['city', /\bcity\b|intimation|slip/i, 'Check Exam City / Slip'], ['result', /result|score ?card|merit/i, 'Check Result'],
+  ['syllabus', /syllabus|exam pattern/i, 'Download Syllabus'], ['notice', /notif|notice|advertis|advt|brochure|bulletin|detailed/i, 'Download Notification'], ['site', /official|website|home ?page/i, 'Official Website']];
 const LABEL = Object.fromEntries(LINKS.map(l => [l[0], l[2]])), ORDER = LINKS.map(l => l[0]);
 const H = { headers: { 'user-agent': 'Mozilla/5.0 (compatible; SarkariHubBot/1.0)' } };
 const ent = s => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#8211;|&ndash;|&#8212;/g, '-').replace(/&#8217;|&#8216;/g, "'").replace(/&#8377;/g, '₹').replace(/&#?\w+;/g, ' ');
@@ -56,14 +57,19 @@ export function extract(html, pageUrl) {
       posts = rs.slice(1, 25).filter(r => r[0]).map(r => ({ post: r[0].slice(0, 90), total: (r[ti] || '').slice(0, 20), elig: r.filter((_, i) => i && i !== ti).join(' | ').slice(0, 200) })); break;
     }
   }
-  const hi = lines.findIndex(l => /^how to (apply|fill)/i.test(l));
+  let catvac = null;
+  for (const tb of html.match(/<table[\s\S]*?<\/table>/gi) || []) {
+    const rs = (tb.match(/<tr[\s\S]*?<\/tr>/gi) || []).map(r => (r.match(/<t[dh][\s\S]*?<\/t[dh]>/gi) || []).map(c => strip(c).slice(0, 40)));
+    if (rs.length > 1 && /\bur\b|general/i.test(rs[0].join(' ')) && /obc/i.test(rs[0].join(' ')) && /\bsc\b/i.test(rs[0].join(' '))) { catvac = { h: rs[0], r: rs.slice(1, 12) }; break; }
+  }
+  const sect = (re, n) => { const i = lines.findIndex(l => l.length < 70 && re.test(l)); return i > -1 ? lines.slice(i + 1, i + 1 + n * 2).filter(l => l.length > 14).slice(0, n) : []; };
   return {
     short: (lines.find(l => l.length > 90 && /recruitment|notification|admit|result|exam/i.test(l)) || '').slice(0, 320),
-    vacancies: first(/total (post|vacanc)|^vacanc|no\.? of post/i), salary: first(/pay|salary|stipend/i), age: first(/age/i),
+    vacancies: first(/total (post|vacanc)|^vacanc|no\.? of post/i), salary: first(/pay (scale|level|matrix|band)|^pay$|salary|stipend/i), age: ((pick(/^age|age limit|maximum age|upper age/i).filter(r => !/relax/i.test(r.label)))[0] || {}).value || '',
     qualification: first(/qualification|eligib|education/i), selection: first(/selection|mode of/i),
-    dates: uniq(pick(/date|begin|start|last|exam|admit|result|closing|correction|payment|schedule/i, /\d/)).slice(0, 12),
-    fee: uniq(pick(/fee|general|obc|\bsc\b|\bst\b|ews|female|pwd|\bph\b/i, /₹|rs\.?|\d|nil|free/i)).slice(0, 8),
-    posts, howto: hi > -1 ? lines.slice(hi + 1, hi + 8).filter(l => l.length > 20).slice(0, 6) : [], links: links.slice(0, 12), v: 2
+    dates: uniq(pick(/date|begin|start|last|exam|admit|result|closing|correction|payment|schedule|answer key|city|slip|verification|interview|merit|cut ?off|objection|deadline/i, /\d/)).slice(0, 18),
+    fee: uniq(pick(/fee|general|obc|\bsc\b|\bst\b|ews|female|pwd|\bph\b/i, /₹|rs\.?|\d|nil|free/i).filter(r => !/date|last|window|mode/i.test(r.label))).slice(0, 8),
+    posts, catvac, relax: first(/relax/i), paymode: first(/payment mode|mode of payment|fee mode/i), howto: sect(/^how to (apply|fill)/i, 7), docs: sect(/^(documents? required|required documents?)/i, 8), pattern: sect(/^exam pattern/i, 6), instr: sect(/^(important )?instructions?/i, 6), links: links.slice(0, 14), v: 4
   };
 }
 
@@ -95,7 +101,7 @@ async function main() {
     db[f.type].items.push({ id: f.id, title: f.title, org: f.title.replace(/\s*(recruitment|admit card|result|online form|notification|exam|answer key|syllabus).*$/i, '').trim(), posted: f.posted, ...ex, source: { name: f.src, url: f.link } });
   }
   let b = 0;   // old items get the new details (vacancy table, how to apply, clean links) a few per run
-  for (const t of TYPES) for (const it of db[t].items) if (it.v !== 2 && b++ < BACKFILL) { try { Object.assign(it, extract(await get(it.source.url), it.source.url)); } catch (e) { it.v = 2; } }
+  for (const t of TYPES) for (const it of db[t].items) if (it.v !== 4 && b++ < BACKFILL) { try { Object.assign(it, extract(await get(it.source.url), it.source.url)); } catch (e) { it.v = 4; } }
   const now = new Date().toISOString();
   for (const t of TYPES) {
     db[t].items = db[t].items.sort((a, b) => b.posted.localeCompare(a.posted)).slice(0, KEEP);
