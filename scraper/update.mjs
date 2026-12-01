@@ -15,7 +15,7 @@ const SOURCES = process.env.SOURCES ? JSON.parse(process.env.SOURCES) : [
 const OUT = process.env.OUT || 'data', MAXNEW = 80, KEEP = 300;
 const OFFICIAL = /\.(gov|nic|ac|edu)\.in|\.gov\.in|ibps\.in|\.org\.in/i;
 const BAD = /(^|\.)(t\.me|telegram\.(me|org)|wa\.me|whatsapp\.com|facebook\.com|fb\.com|instagram\.com|youtube\.com|youtu\.be|vimeo\.com|twitter\.com|x\.com|linkedin\.com|play\.google\.com|apps\.apple\.com|bit\.ly|tinyurl\.com|t\.co)$/i;
-const AGG = /sarkariresults?\.|rojgarresult|freejobalert/i, JUNKH = /generatepress|wordpress\.(org|com)|gravatar|wp\.com|schema\.org/i;
+const AGG = /sarkariresults?\.|rojgarresult|freejobalert/i, JUNKH = /generatepress|wordpress\.(org|com)|gravatar|wp\.com|schema\.org|sarkariexam|sarkarijobfind|adda247|testbook|jagranjosh|careers360|oliveboard|byjus|unacademy|studyiq|gktoday|naukri|blogspot|jobsarkari/i;
 const H = { headers: { 'user-agent': 'Mozilla/5.0 (compatible; SarkariHubBot/1.0)' } };
 const ent = s => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#8211;|&ndash;|&#8212;/g, '-').replace(/&#8217;|&#8216;/g, "'").replace(/&#8377;/g, '₹').replace(/&#?\w+;/g, ' ');
 const strip = h => ent(h.replace(/<(script|style|nav|footer)[\s\S]*?<\/\1>/gi, ' ').replace(/<br\s*\/?>|<\/(p|div|li|tr|h\d|td|th)>/gi, '\n').replace(/<[^>]+>/g, ' ')).replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n+/g, '\n').trim();
@@ -58,7 +58,7 @@ export function extract(html, pageUrl) {
       : /cut ?off/.test(t) ? 'cutoff' : /result|score|merit/.test(t) ? 'result' : /correction|edit|modif/.test(t) ? 'correction' : /fee|payment|challan/.test(t) ? 'pay'
       : /status/.test(t) ? 'status' : /login|candidate/.test(t) ? 'login' : /apply|registration|register|online form/.test(t) ? 'apply'
       : /syllabus|pattern/.test(t) ? 'syllabus' : /notif|notice|advertis|advt|pdf|brochure|bulletin/.test(t) ? 'notice'
-      : /official|website|home ?page/.test(t) || OFFICIAL.test(h) ? 'site' : null;
+      : 'site'; // every other direct link is kept too, named by the source's own wording
     if (!k || !label || JK.test(label) || (AGG.test(h) && k !== 'notice')) continue;
     seen.add(url); links.push({ label, text, url, kind: k, official: OFFICIAL.test(h) && !AGG.test(h), c: 1 });
   }
@@ -86,16 +86,17 @@ async function listPage(s) {
   }
   return out;
 }
-const REFRESH = 60, DAYS = 90;
+const REFRESH = Number(process.env.REFRESH) || 150, DAYS = 90;
 const uniqBy = (a, f) => { const s = new Set(); return a.filter(x => { const k = f(x); return s.has(k) ? 0 : s.add(k); }); };
 // New facts win, nothing already found is lost: links and dates only ever get added upward over time.
 function mergeEx(it, ex) {
   const before = JSON.stringify([it.links, it.dates, it.fee]);
-  it.links = uniqBy([...(ex.links || []), ...(it.links || []).filter(l => l.c || l.kind !== 'site')], l => l.url).slice(0, 60); it.v = 2; // new labels win; old unlabeled 'site' links are dropped
+  it.links = uniqBy([...(ex.links || []), ...(it.links || []).filter(l => l.c || l.kind !== 'site')], l => l.url).slice(0, 80); it.v = 3; // new labels win; old unlabeled 'site' links are dropped
   for (const k of ['dates', 'fee']) { const nl = new Set((ex[k] || []).map(r => r.label.toLowerCase())); it[k] = [...(ex[k] || []), ...(it[k] || []).filter(r => !nl.has(r.label.toLowerCase()))].slice(0, 40); }
   for (const k of ['vacancies', 'salary', 'age', 'qualification', 'selection']) it[k] = ex[k] || it[k] || '';
   if (JSON.stringify([it.links, it.dates, it.fee]) !== before) it.updated = new Date().toISOString();
 }
+async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) await fn(items[i++]); })); }
 async function pull(it, url) { try { mergeEx(it, extract(await get(url), url)); } catch (e) { console.error('detail failed', url, e.message); } }
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
@@ -128,8 +129,8 @@ async function main() {
     if (m.it.sources.length < 6 && !m.it.sources.some(s => s.name === m.src)) m.it.sources.push({ name: m.src, url: m.link });
   }
   // Re-check recent posts so links that appear later (admit card, answer key, result) are added automatically
-  const recent = Object.values(db).flatMap(d => d.items).filter(i => !done.has(i) && Date.now() - new Date(i.posted) < DAYS * 864e5).sort((a, b) => ((a.v ? '1' : '0') + (a.chk || '')).localeCompare((b.v ? '1' : '0') + (b.chk || ''))).slice(0, REFRESH);
-  for (const it of recent) { for (const s of it.sources) await pull(it, s.url); it.chk = start; }
+  const recent = Object.values(db).flatMap(d => d.items).filter(i => !done.has(i) && Date.now() - new Date(i.posted) < DAYS * 864e5).sort((a, b) => (String(a.v || 0) + (a.chk || '')).localeCompare(String(b.v || 0) + (b.chk || ''))).slice(0, REFRESH);
+  await pool(recent, 6, async it => { for (const s of it.sources) await pull(it, s.url); it.chk = start; });
   const now = new Date().toISOString();
   for (const t of TYPES) {
     db[t].items = db[t].items.sort((a, b) => b.posted.localeCompare(a.posted)).slice(0, KEEP);
