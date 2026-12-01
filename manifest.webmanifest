@@ -1,0 +1,24 @@
+{
+  "name": "Sarkari Hub – Sarkari Naukri, Admit Card, Result",
+  "short_name": "Sarkari Hub",
+  "description": "Latest sarkari naukri form, admit card, result, answer key, admission aur syllabus – direct official links ke saath.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#fdeee3",
+  "theme_color": "#f26b2b",
+  "lang": "hi-IN",
+  "categories": ["education", "news", "productivity"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Latest Form", "url": "./#jobs", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Admit Card", "url": "./#admit", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Result", "url": "./#results", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ]
+}
