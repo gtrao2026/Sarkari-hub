@@ -75,16 +75,29 @@ async function listPage(s) {
   }
   return out;
 }
+const REFRESH = 40, DAYS = 90;
+const uniqBy = (a, f) => { const s = new Set(); return a.filter(x => { const k = f(x); return s.has(k) ? 0 : s.add(k); }); };
+// New facts win, nothing already found is lost: links and dates only ever get added upward over time.
+function mergeEx(it, ex) {
+  const before = JSON.stringify([it.links, it.dates, it.fee]);
+  it.links = uniqBy([...(it.links || []), ...(ex.links || [])], l => l.url).slice(0, 60);
+  for (const k of ['dates', 'fee']) { const nl = new Set((ex[k] || []).map(r => r.label.toLowerCase())); it[k] = [...(ex[k] || []), ...(it[k] || []).filter(r => !nl.has(r.label.toLowerCase()))].slice(0, 40); }
+  for (const k of ['vacancies', 'salary', 'age', 'qualification', 'selection']) it[k] = ex[k] || it[k] || '';
+  if (JSON.stringify([it.links, it.dates, it.fee]) !== before) it.updated = new Date().toISOString();
+}
+async function pull(it, url) { try { mergeEx(it, extract(await get(url), url)); } catch (e) { console.error('detail failed', url, e.message); } }
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
-  const db = Object.fromEntries(TYPES.map(t => [t, load(t)]));
-  const known = new Set(Object.values(db).flatMap(d => d.items.map(i => i.id)));
-  const titles = new Set(Object.entries(db).flatMap(([t, d]) => d.items.map(i => t + '|' + norm(i.title))));
-  const fresh = [];
+  const start = new Date().toISOString(), db = Object.fromEntries(TYPES.map(t => [t, load(t)]));
+  const known = new Set(), byTitle = new Map(), fresh = [], merges = [];
+  for (const t of TYPES) for (const i of db[t].items) { i.sources = i.sources || [i.source]; i.sources.forEach(s => known.add(s.url)); byTitle.set(t + '|' + norm(i.title), i); }
   const add = (s, title, link, k, posted) => {
-    const id = link ? crypto.createHash('md5').update(link).digest('hex').slice(0, 12) : '', tk = k + '|' + norm(title || '');
-    if (!title || !link || !k || known.has(id) || titles.has(tk)) return; // same exam is never added twice
-    known.add(id); titles.add(tk); fresh.push({ id, type: k, title, link, posted, src: s.name });
+    if (!title || !link || !k || known.has(link)) return;
+    known.add(link);
+    const tk = k + '|' + norm(title), old = byTitle.get(tk);
+    if (old) { merges.push({ it: old, link, src: s.name }); return; } // same exam on another website: merge its links, never a second entry
+    const it = { id: crypto.createHash('md5').update(link).digest('hex').slice(0, 12), title, org: title.replace(/\s*(recruitment|admit card|result|online form|notification|exam).*$/i, '').trim(), posted, updated: start, dates: [], fee: [], links: [], source: { name: s.name, url: link }, sources: [{ name: s.name, url: link }] };
+    db[k].items.push(it); byTitle.set(tk, it); fresh.push(it);
   };
   for (const s of SOURCES) {
     try {
@@ -96,20 +109,23 @@ async function main() {
       }
     } catch (e) { console.error('source failed', s.name, e.message); }
   }
+  const done = new Set();
   fresh.sort((a, b) => b.posted.localeCompare(a.posted));
-  let n = 0;
-  for (const f of fresh) {
-    let ex = { dates: [], fee: [], links: [] };
-    if (n++ < MAXNEW) { try { ex = extract(await get(f.link), f.link); } catch (e) { console.error('detail failed', f.link, e.message); } }
-    db[f.type].items.push({ id: f.id, title: f.title, org: f.title.replace(/\s*(recruitment|admit card|result|online form|notification|exam).*$/i, '').trim(), posted: f.posted, updated: new Date().toISOString(), ...ex, source: { name: f.src, url: f.link } });
+  for (const it of fresh.slice(0, MAXNEW)) { await pull(it, it.source.url); it.chk = start; done.add(it); }
+  for (const m of merges.slice(0, MAXNEW)) {
+    await pull(m.it, m.link); done.add(m.it);
+    if (m.it.sources.length < 6 && !m.it.sources.some(s => s.name === m.src)) m.it.sources.push({ name: m.src, url: m.link });
   }
+  // Re-check recent posts so links that appear later (admit card, answer key, result) are added automatically
+  const recent = Object.values(db).flatMap(d => d.items).filter(i => !done.has(i) && Date.now() - new Date(i.posted) < DAYS * 864e5).sort((a, b) => (a.chk || '').localeCompare(b.chk || '')).slice(0, REFRESH);
+  for (const it of recent) { for (const s of it.sources) await pull(it, s.url); it.chk = start; }
   const now = new Date().toISOString();
   for (const t of TYPES) {
     db[t].items = db[t].items.sort((a, b) => b.posted.localeCompare(a.posted)).slice(0, KEEP);
-    if (fresh.length || !db[t].updated) db[t].updated = now;
+    if (db[t].items.some(i => i.updated >= start) || !db[t].updated) db[t].updated = now;
     fs.writeFileSync(`${OUT}/${t}.json`, JSON.stringify(db[t]));
   }
-  fs.writeFileSync(`${OUT}/meta.json`, JSON.stringify({ checked: now, added: fresh.length }));
-  console.log('new items:', fresh.length);
+  fs.writeFileSync(`${OUT}/meta.json`, JSON.stringify({ checked: now, added: fresh.length, merged: merges.length, refreshed: recent.length }));
+  console.log('new items:', fresh.length, 'merged:', merges.length, 'refreshed:', recent.length);
 }
 if (import.meta.url === `file://${process.argv[1]}`) main();
