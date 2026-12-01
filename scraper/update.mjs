@@ -29,7 +29,8 @@ const kind = t => /answer key|response sheet|objection/i.test(t) ? 'answerkey'
 const get = async u => { const r = await fetch(u, { ...H, signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error(r.status); return r.text(); };
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
-const DRE = /\d{1,2}[\s\/\-.]*(?:\d{1,2}|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s\/\-.,]*\d{2,4}/i;
+const SD = /\b\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}\b|\b\d{1,2}(?:st|nd|rd|th)?[\s\-.,]*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s\-.,]+\d{1,2}(?:st|nd|rd|th)?[\s,.\-]*\d{4}\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,.\-]+\d{4}\b/i, DL = /date|begin|start|last|closing|deadline|exam|admit|hall ticket|result|correction|payment|schedule|release|declared|interview|verification|upload|window|opening|merit|answer key|objection/i, ND = /\b(post|posts|vacanc\w*|total|name|age|qualif\w*|salary|pay scale|eligib\w*|category|gen|general|obc|ews|sc|st|female|pwd|fee)\b/i;
+const isDate = (k, v) => SD.test(v) && (DL.test(k) || !ND.test(k)) && !/calculat|\btools?\b/i.test(k);
 export function extract(html, pageUrl) {
   const kv = [];
   for (const tr of html.match(/<tr[\s\S]*?<\/tr>/gi) || []) {
@@ -63,12 +64,22 @@ export function extract(html, pageUrl) {
     seen.add(url); links.push({ label, text, url, kind: k, official: OFFICIAL.test(h) && !AGG.test(h), c: 1 });
   }
   links.sort((a, b) => b.official - a.official);
+  // post name / total post / category-wise vacancy tables go to their own sections
+  const posts = [], TB = (html.match(/<table[\s\S]*?<\/table>/gi) || []).map(t => (t.match(/<tr[\s\S]*?<\/tr>/gi) || []).map(tr => (tr.match(/<t[dh][\s\S]*?<\/t[dh]>/gi) || []).map(c => strip(c).replace(/\s*\n\s*/g, ' ').trim())));
+  let catvac = null;
+  for (const t of TB) {
+    const hi = t.findIndex(r => r.length > 1 && r.some(c => /post name|name of (the )?post|^post( name)?$/i.test(c)));
+    if (hi < 0) continue;
+    const h = t[hi], pi = h.findIndex(c => /post/i.test(c)), ti = h.findIndex(c => /total|vacanc|no\.? of/i.test(c)), ei = h.findIndex(c => /eligib|qualif/i.test(c));
+    if (h.filter(c => /^(ur|gen|general|obc|ebc|ews|sc|st)\b/i.test(c)).length >= 3 && !catvac) catvac = { h, r: t.slice(hi + 1).filter(r => r.length === h.length).slice(0, 40) };
+    if (ti > -1) for (const r of t.slice(hi + 1)) if (r[pi] && /\d/.test(r[ti] || '') && posts.length < 40) posts.push({ post: r[pi], total: r[ti], elig: ei > -1 ? (r[ei] || '') : '' });
+  }
   return {
-    vacancies: first(/total (post|vacanc)|^vacanc|no\.? of post/i), salary: first(/pay|salary|stipend/i), age: first(/age/i),
+    vacancies: first(/total (post|vacanc)|^vacanc|no\.? of post/i), salary: first(/pay|salary|stipend/i), age: ((kv.filter(([k, v]) => /\bage\b/i.test(k) && !/calculat|tool|check|click|relax/i.test(k) && /\d/.test(v))[0]) || [])[1]?.slice(0, 220) || '',
     qualification: first(/qualification|eligib|education/i), selection: first(/selection|mode of/i),
-    dates: uniq(pick(/./, DRE)).slice(0, 30),
+    dates: uniq(kv.filter(([k, v]) => isDate(k, v)).map(([k, v]) => ({ label: k, value: v.slice(0, 220) }))).slice(0, 30),
     fee: uniq(pick(/fee|general|obc|\bsc\b|\bst\b|ews|female|pwd|\bph\b/i, /₹|rs\.?|\d|nil|free/i)).slice(0, 12),
-    links: links.slice(0, 40)
+    links: links.slice(0, 80), posts, catvac
   };
 }
 
@@ -91,9 +102,10 @@ const uniqBy = (a, f) => { const s = new Set(); return a.filter(x => { const k =
 // New facts win, nothing already found is lost: links and dates only ever get added upward over time.
 function mergeEx(it, ex) {
   const before = JSON.stringify([it.links, it.dates, it.fee]);
-  it.links = uniqBy([...(ex.links || []), ...(it.links || []).filter(l => l.c || l.kind !== 'site')], l => l.url).slice(0, 80); it.v = 3; // new labels win; old unlabeled 'site' links are dropped
-  for (const k of ['dates', 'fee']) { const nl = new Set((ex[k] || []).map(r => r.label.toLowerCase())); it[k] = [...(ex[k] || []), ...(it[k] || []).filter(r => !nl.has(r.label.toLowerCase()))].slice(0, 40); }
+  it.links = uniqBy([...(ex.links || []), ...(it.links || []).filter(l => l.c || l.kind !== 'site')], l => l.url).slice(0, 80); it.v = 4; // new labels win; old unlabeled 'site' links are dropped
+  for (const k of ['dates', 'fee']) { const nl = new Set((ex[k] || []).map(r => r.label.toLowerCase())); it[k] = [...(ex[k] || []), ...(it[k] || []).filter(r => !nl.has(r.label.toLowerCase()) && (k !== 'dates' || isDate(r.label, r.value)))].slice(0, 40); }
   for (const k of ['vacancies', 'salary', 'age', 'qualification', 'selection']) it[k] = ex[k] || it[k] || '';
+  if (ex.posts && ex.posts.length) it.posts = ex.posts; if (ex.catvac) it.catvac = ex.catvac;
   if (JSON.stringify([it.links, it.dates, it.fee]) !== before) it.updated = new Date().toISOString();
 }
 async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) await fn(items[i++]); })); }
