@@ -9,6 +9,10 @@
 <meta name="author" content="GT Rao">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
 <meta name="theme-color" content="#f26b2b">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sarkari Hub"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
 <link rel="canonical" id="cn" href="">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f26b2b'/%3E%3Cpath d='M6 24h20M8 24V13m16 11V13M13 24V13m6 11V13M5 13l11-7 11 7z' stroke='%23fff' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -227,7 +231,7 @@ h1,h2,h3{letter-spacing:-.02em}
 .fb{border-top:1px solid rgba(255,255,255,.1)}
 @media(max-width:560px){.hd{padding:10px 12px 4px}.brand small{display:none}#sv span{display:none}.layout{padding-top:14px}.tile{min-height:92px;padding:10px 6px 30px}.tab{padding:10px 11px}}
 @media(max-width:360px){.tile{font-size:.68rem}.fl2{grid-template-columns:1fr}}
-@media(min-width:1500px){html{font-size:17px}}
+
 /* detail page */
 .ov.full{padding:0;align-items:stretch;background:var(--bg)}
 .ov.full .sh{max-width:none;max-height:none;width:100%;height:100%;border:0;border-radius:0;padding:0;background:var(--bg)}
@@ -268,7 +272,7 @@ h1,h2,h3{letter-spacing:-.02em}
 @media print{body>*:not(#ov){display:none!important}.ov.full{position:static;display:block;background:#fff}.dh,.qj,.acts,.calc{display:none}.ov.full .sh{height:auto;overflow:visible}}
 /* v5 warm theme */
 body{background:var(--bg)}
-.top{background:var(--bg);background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--bd)}
+.top{background:var(--bg);border-bottom:1px solid var(--bd)}
 .logo{background:var(--br);color:#fff;border-radius:14px;box-shadow:0 6px 14px rgba(242,107,43,.35)}
 .btn{border:0;border-radius:99px;box-shadow:var(--sh);font-weight:700;padding:10px 18px;transition:transform .15s,box-shadow .15s}
 .btn:hover{transform:translateY(-1px)}
@@ -304,12 +308,38 @@ body{background:var(--bg)}
 .tg .tk{position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:50%;background:var(--br);box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .38s cubic-bezier(.68,-.35,.27,1.35);z-index:2}
 .tg.on .tk{transform:translateX(28px)}
 .tg:focus-visible{outline:2px solid var(--br);outline-offset:3px}
+/* v6 crisp + responsive + one-line detail nav */
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;-webkit-text-size-adjust:100%}
+svg{shape-rendering:geometricPrecision}
+.wrap,.tabs{max-width:80rem}.dp{max-width:62.5rem}
+@media(min-width:1700px){html{font-size:106.25%}}
+@media(min-width:2200px){html{font-size:125%}}
+@media(min-width:3000px){html{font-size:156%}}
+.tile:hover,.it:hover,.btn:hover{filter:none;transform:none}
+.tile:hover{box-shadow:0 12px 26px rgba(120,60,20,.3)}
+.dh{flex-wrap:nowrap;gap:6px;padding:8px 10px}
+.dn{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:2px}
+.dn::-webkit-scrollbar{display:none}
+.dn button{flex:none;white-space:nowrap}
+#cl{flex:none}
+@media(max-width:700px){
+  .dh{padding:6px 8px;gap:4px}
+  .dn{gap:0}
+  .dn button{flex:1 0 auto;padding:8px 7px;font-size:.68rem;border-radius:99px}
+  .dn .f{display:none}
+  .dn button:after{content:attr(data-s)}
+  #cl{width:34px;height:34px;padding:0;border-radius:50%}
+  #cl .ct{display:none}
+}
+.net{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#231a15;color:#fff;padding:9px 18px;border-radius:99px;font-size:.8rem;font-weight:600;z-index:90;box-shadow:0 6px 18px rgba(0,0,0,.3);max-width:92vw;text-align:center}
+@media(max-width:560px){#inst span{display:none}#inst{padding:10px 12px}}
 </style>
 </head>
 <body id="top" data-v="home">
 <header class="top">
   <div class="hd wrap">
     <a class="brand" href="#all"><span class="logo"><svg class="i"><use href="#i-bank"/></svg></span><span><b>Sarkari Hub</b><small id="upd">Live data load ho raha hai…</small></span></a>
+    <button class="btn p" id="inst" hidden aria-label="Install app"><svg class="i"><use href="#i-down"/></svg><span>Install App</span></button>
     <button class="btn" id="sv" data-go="saved" aria-label="Saved"></button>
     <button class="tg" id="th" role="switch" aria-checked="false" aria-label="Dark mode on / off" title="Dark / Light"><span class="ti"><svg class="i"><use href="#i-sun"/></svg></span><span class="ti"><svg class="i"><use href="#i-moon"/></svg></span><span class="tk"></span></button>
   </div>
@@ -338,17 +368,18 @@ body{background:var(--bg)}
     <div class="fcol"><a class="brand" href="#all"><span class="logo"><svg class="i"><use href="#i-bank"/></svg></span><span><b>Sarkari Hub</b><small style="color:#9fb0d3">Sarkari Naukri &amp; Result Portal</small></span></a>
       <p>Latest form, admit card, exam city slip, result, answer key, admission, syllabus, ITI / 10th pass jobs, outsourcing aur zaroori documents – sab direct official links ke saath.</p><span class="live-b"><i></i>Har 30 minute me auto update</span></div>
     <div class="fcol"><h4>Explore</h4><div class="fl2"><a class="fl" href="#all">All</a><a class="fl" href="#jobs">Latest Form</a><a class="fl" href="#admit">Admit Card</a><a class="fl" href="#results">Result</a><a class="fl" href="#key">Answer Key</a><a class="fl" href="#admission">Admission</a><a class="fl" href="#syllabus">Syllabus</a><a class="fl" href="#iti">10th / ITI Pass</a><a class="fl" href="#outsrc">Outsourcing</a><a class="fl" href="#docs">Documents</a></div></div>
-    <div class="fcol"><h4>Quick Links</h4><a class="fl" href="#exams">All Exams – Official Sites</a><a class="fl" href="#saved">Saved Updates</a><button class="fl" data-pg="about">About Us</button><button class="fl" data-pg="disclaimer">Disclaimer</button><button class="fl" data-pg="privacy">Privacy Policy</button></div>
+    <div class="fcol"><h4>Quick Links</h4><a class="fl" href="#exams">All Exams – Official Sites</a><a class="fl" href="#saved">Saved Updates</a><button class="fl" data-pg="install">Install App</button><button class="fl" data-pg="about">About Us</button><button class="fl" data-pg="disclaimer">Disclaimer</button><button class="fl" data-pg="privacy">Privacy Policy</button></div>
     <div class="fcol"><div class="fcard"><h4>Disclaimer</h4><p>Sarkari Hub ek private jaankari website hai, kisi sarkari vibhag ya board se judi nahi hai. Form bharne se pehle official notification se dates, fee aur eligibility zaroor confirm karo.</p></div></div>
   </div>
   <div class="fb"><div class="wrap"><span>©<span id="yr">2027</span> Developed with <span class="hrt">♥</span> by <b>GT Rao</b> | All Rights Reserved</span><a class="up" href="#top"><svg class="i"><use href="#i-up"/></svg>Back to top</a></div></div>
 </footer>
+<div class="net" id="net" role="status" hidden>Aap offline ho – purana saved data dikh raha hai.</div>
 <noscript><div class="wrap" style="padding:20px"><h1>Sarkari Hub</h1><p>Latest sarkari naukri, admit card, result, answer key, admission aur syllabus dekhne ke liye JavaScript on karein.</p></div></noscript>
 <div class="ov" id="ov"><div class="sh" id="sh" role="dialog" aria-modal="true"></div></div>
 
 <script>
 (function(){
-var P={bank:'M3 21h18M5 21V10m14 11V10M9 21V10m6 11V10M2 10l10-6 10 6z',file:'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6',id:'M3 6h18v12H3zM8 12a2 2 0 1 0 .01 0M5.5 16.5c.5-1.5 1.5-2 2.5-2s2 .5 2.5 2M14 10h4M14 14h4',chart:'M4 20V10M10 20V4M16 20v-7M22 20H2',key:'M15 7a4 4 0 1 1-3.9 4.9L3 20v-3l2-2h2v-2l2.4-2.4A4 4 0 0 1 15 7zM16 9h.01',cap:'M22 10L12 5 2 10l10 5 10-5zM6 12v5c3 2 9 2 12 0v-5',book:'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5',star:'M12 2l3 7 7 .6-5.3 4.7 1.6 7.2L12 17.8 5.7 21.5l1.6-7.2L2 9.6 9 9z',search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',refresh:'M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 15-3.4L23 10M1 14l4.5 4.4A9 9 0 0 0 20.5 15',sun:'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4',moon:'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',ext:'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3',cal:'M3 5h18v16H3zM16 3v4M8 3v4M3 10h18',clock:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',wallet:'M3 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l2-3h12v3M16 14h2',user:'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',brief:'M3 7h18v13H3zM8 7V4h8v3M3 13h18',check:'M20 6L9 17l-5-5',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',lock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',pin:'M12 22s8-7 8-13a8 8 0 1 0-16 0c0 6 8 13 8 13zM12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',edit:'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',globe:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20z',shield:'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4',tools:'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z',share:'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',hour:'M6 2h12M6 22h12M7 2v4l5 6-5 6v4M17 2v4l-5 6 5 6v4',layers:'M12 2l10 5-10 5L2 7zM2 17l10 5 10-5M2 12l10 5 10-5',users:'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',compass:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM16 8l-2 6-6 2 2-6z',alert:'M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01',up:'M12 19V5M5 12l7-7 7 7',x:'M18 6L6 18M6 6l12 12',link:'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1',send:'M22 2L11 13M22 2l-7 20-4-9-9-4z',trend:'M23 6l-9.5 9.5-5-5L1 18M17 6h6v6',info:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01',home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',grid:'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z'};
+var P={bank:'M3 21h18M5 21V10m14 11V10M9 21V10m6 11V10M2 10l10-6 10 6z',file:'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6',id:'M3 6h18v12H3zM8 12a2 2 0 1 0 .01 0M5.5 16.5c.5-1.5 1.5-2 2.5-2s2 .5 2.5 2M14 10h4M14 14h4',chart:'M4 20V10M10 20V4M16 20v-7M22 20H2',key:'M15 7a4 4 0 1 1-3.9 4.9L3 20v-3l2-2h2v-2l2.4-2.4A4 4 0 0 1 15 7zM16 9h.01',cap:'M22 10L12 5 2 10l10 5 10-5zM6 12v5c3 2 9 2 12 0v-5',book:'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5',star:'M12 2l3 7 7 .6-5.3 4.7 1.6 7.2L12 17.8 5.7 21.5l1.6-7.2L2 9.6 9 9z',search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',refresh:'M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 15-3.4L23 10M1 14l4.5 4.4A9 9 0 0 0 20.5 15',sun:'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4',moon:'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',ext:'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3',cal:'M3 5h18v16H3zM16 3v4M8 3v4M3 10h18',clock:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',wallet:'M3 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l2-3h12v3M16 14h2',user:'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',brief:'M3 7h18v13H3zM8 7V4h8v3M3 13h18',check:'M20 6L9 17l-5-5',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',lock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',pin:'M12 22s8-7 8-13a8 8 0 1 0-16 0c0 6 8 13 8 13zM12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',edit:'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',globe:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20z',shield:'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4',tools:'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z',share:'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',hour:'M6 2h12M6 22h12M7 2v4l5 6-5 6v4M17 2v4l-5 6 5 6v4',layers:'M12 2l10 5-10 5L2 7zM2 17l10 5 10-5M2 12l10 5 10-5',users:'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',compass:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM16 8l-2 6-6 2 2-6z',alert:'M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01',down:'M12 5v14M5 12l7 7 7-7',up:'M12 19V5M5 12l7-7 7 7',x:'M18 6L6 18M6 6l12 12',link:'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1',send:'M22 2L11 13M22 2l-7 20-4-9-9-4z',trend:'M23 6l-9.5 9.5-5-5L1 18M17 6h6v6',info:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01',home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',grid:'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z'};
 var sp='<svg width="0" height="0" style="position:absolute" aria-hidden="true">';for(var k in P)sp+='<symbol id="i-'+k+'" viewBox="0 0 24 24"><path d="'+P[k]+'"/></symbol>';
 document.body.insertAdjacentHTML('afterbegin',sp+'</svg>');
 function I(n,c){return'<svg class="i'+(c?' '+c:'')+'"><use href="#i-'+n+'"/></svg>'}
@@ -402,8 +433,18 @@ function card(x){var fresh=Date.now()-new Date(x.posted)<48*36e5,l=left(x);
 function stDraw(){$('stb').innerHTML=I('pin')+'<span>'+(sidx<0?'All States':STS[sidx][0])+'</span>';$('stp').innerHTML='<button class="chip'+(sidx<0?' on':'')+'" data-s="-1">All States</button>'+STS.map(function(a,i){return'<button class="chip'+(i===sidx?' on':'')+'" data-s="'+i+'">'+a[0]+'</button>'}).join('')}
 function wDraw(){var A=DB.admit,F=function(a){return a[0]},W=[['All Form','#f26b2b',F(DB.jobs),'jobs'],['All Admit Card','#6b4333',F(A.filter(function(x){return!CITY.test(x.title)})),'admit'],['All Result','#d9770b',F(DB.results),'results'],['All Answer Key','#c8431f',F(DB.key),'key'],['All Exam City','#e5554a',F(A.filter(function(x){return CITY.test(x.title)})),'admit'],['All Trending','#3a241a',trending(1)[0],'all']];
   $('wg').innerHTML=W.map(function(w){var x=w[2];return'<div class="tile" style="background:'+w[1]+'"'+(x?' data-id="'+esc(x.id)+'" role="button" tabindex="0"':'')+'><span class="tt">'+(x?esc(x.title):'Jald aa raha hai')+'</span><button class="all" data-go="'+w[3]+'">'+w[0]+'</button></div>'}).join('')}
-var PG={about:['About Us','<p>Sarkari Hub ek jaankari portal hai jahan sarkari naukri form, admit card, exam city slip, result, answer key, admission aur syllabus ki latest updates ek jagah milti hain.</p><p>Hamara data trusted sarkari-job sources se har 30 minute me apne aap update hota hai aur har item ke saath official links alag se mark kiye jaate hain.</p>'],disclaimer:['Disclaimer','<p>Sarkari Hub kisi sarkari vibhag, board ya commission se judi website nahi hai. Yahan di gayi jaankari sirf suchna ke liye hai.</p><p>Form bharne, fee dene ya exam ki taiyari se pehle official website aur official notification se dates, fee, eligibility aur anya shartein zaroor confirm karein. Kisi galti ya badlav ke liye Sarkari Hub zimmedar nahi hoga.</p>'],privacy:['Privacy Policy','<p>Sarkari Hub aapki koi personal jaankari (naam, phone, email) nahi mangta.</p><p>Aapke saved items aur theme sirf aapke browser me (localStorage) rakhe jaate hain, hamare server par nahi bheje jaate. Items ke links third-party official websites par jaate hain jinki apni privacy policy hoti hai.</p>']};
-function page(n){var p=PG[n];if(!p)return;$('sh').innerHTML='<button class="x" id="cl" aria-label="Close">'+I('x')+'</button><div class="pg"><h2>'+p[0]+'</h2>'+p[1]+'</div>';$('ov').classList.remove('full');$('ov').classList.add('on');document.body.classList.add('lock');$('cl').onclick=close}
+var PG={install:['Install App','<p>Sarkari Hub ko app ki tarah install karo – home screen se seedha khulega aur tez chalega.</p><p><b>Google Chrome (Android / Laptop):</b> address bar ke &quot;Install&quot; icon par dabao, ya menu ⋮ me jaakar <b>Install app</b> / <b>Add to Home screen</b> chuno.</p><p><b>iPhone (Safari):</b> Share button dabao, phir <b>Add to Home Screen</b> chuno.</p>'],about:['About Us','<p>Sarkari Hub ek jaankari portal hai jahan sarkari naukri form, admit card, exam city slip, result, answer key, admission aur syllabus ki latest updates ek jagah milti hain.</p><p>Hamara data trusted sarkari-job sources se har 30 minute me apne aap update hota hai aur har item ke saath official links alag se mark kiye jaate hain.</p>'],disclaimer:['Disclaimer','<p>Sarkari Hub kisi sarkari vibhag, board ya commission se judi website nahi hai. Yahan di gayi jaankari sirf suchna ke liye hai.</p><p>Form bharne, fee dene ya exam ki taiyari se pehle official website aur official notification se dates, fee, eligibility aur anya shartein zaroor confirm karein. Kisi galti ya badlav ke liye Sarkari Hub zimmedar nahi hoga.</p>'],privacy:['Privacy Policy','<p>Sarkari Hub aapki koi personal jaankari (naam, phone, email) nahi mangta.</p><p>Aapke saved items aur theme sirf aapke browser me (localStorage) rakhe jaate hain, hamare server par nahi bheje jaate. Items ke links third-party official websites par jaate hain jinki apni privacy policy hoti hai.</p>']};
+function page(n){if(n==='install'&&DP){instApp();return}var p=PG[n];if(!p)return;$('sh').innerHTML='<button class="x" id="cl" aria-label="Close">'+I('x')+'</button><div class="pg"><h2>'+p[0]+'</h2>'+p[1]+'</div>';$('ov').classList.remove('full');$('ov').classList.add('on');document.body.classList.add('lock');$('cl').onclick=close}
+var DP=null;
+function instApp(){if(!DP)return;DP.prompt();DP.userChoice.then(function(){DP=null;$('inst').hidden=true})}
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();DP=e;$('inst').hidden=false});
+window.addEventListener('appinstalled',function(){DP=null;$('inst').hidden=true});
+$('inst').onclick=instApp;
+window.addEventListener('offline',function(){$('net').hidden=false});
+window.addEventListener('online',function(){$('net').hidden=true;loadAll()});
+if(!navigator.onLine)$('net').hidden=false;
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.tile[role=button]')){e.preventDefault();e.target.click()}});
 function setm(q,a,v){var e=document.querySelector(q);if(e)e.setAttribute(a,v)}
 function seo(){var y=new Date().getFullYear(),T={all:'Latest Sarkari Naukri, Admit Card, Result & Answer Key '+y,jobs:'Latest Sarkari Job Form '+y+' – Online Apply',admit:'Admit Card & Exam City Slip '+y,results:'Sarkari Result '+y+' – Latest Result & Cut Off',key:'Answer Key '+y+' – Latest Official Answer Key',admission:'Admission Form '+y+' – Entrance & Counselling',syllabus:'Exam Syllabus & Pattern '+y,iti:'10th / ITI Pass Sarkari Jobs '+y,outsrc:'Outsourcing & Contract Jobs '+y,docs:'Sarkari Documents & Certificates – Official Portals',saved:'Saved Updates',exams:'All Exam Official Websites – CTET, UPTET, SSC, UPSC'}[tab],ok=location.protocol.indexOf('http')===0,base=ok?location.origin+location.pathname:'',u=base+(tab==='all'?'':'#'+tab),d='Sarkari Hub par '+T+' – direct official links, last date, fee, age limit aur vacancy. Har 30 minute me update.';
   document.title=T+' | Sarkari Hub';setm('meta[name=description]','content',d);setm('meta[property="og:title"]','content',T+' | Sarkari Hub');setm('meta[property="og:description"]','content',d);setm('meta[name="twitter:title"]','content',T+' | Sarkari Hub');setm('meta[name="twitter:description"]','content',d);
@@ -466,9 +507,9 @@ function open(id){
   var x=everything().filter(function(i){return i.id===id})[0];if(!x)return;
   var L=linkSet(x),s0=std(x),sd=s0.o,lv=sd.last||'',lf=left(x),ag=xAge(x),E=x.extra||[],t=x._t,org=x.org||x.source.name,pt=pd(lv),jb=(t==='jobs'||t==='admission');
   var ST=jb?(lf===null?'Check Notification':lf<0?'Form Closed':lf<=7?'Last Date Approaching':'Form Active'):{admit:'Admit Card Out',results:'Result Declared',key:'Answer Key Out',syllabus:'Syllabus Out'}[t];
-  var nav=[['all','Home'],['jobs','Latest Jobs'],['admit','Admit Card'],['results','Result'],['key','Answer Key'],['syllabus','Syllabus'],['admission','Admission']],SC=[];
+  var nav=[['all','Home','Home'],['jobs','Latest Jobs','Jobs'],['admit','Admit Card','Admit'],['results','Result','Result'],['key','Answer Key','Key'],['syllabus','Syllabus','Syllabus'],['admission','Admission','Admission']],SC=[];
   var S=function(i,lb,ic,b){SC.push([i,lb]);return'<section class="sec" id="'+i+'"><h3>'+I(ic)+lb+'</h3>'+b+'</section>'};
-  var h='<div class="dh"><nav class="dn" aria-label="Main">'+nav.map(function(n){return'<button data-go="'+n[0]+'">'+n[1]+'</button>'}).join('')+'</nav><button class="btn" id="cl">'+I('x')+'Close</button></div><article class="dp">';
+  var h='<div class="dh"><nav class="dn" aria-label="Main">'+nav.map(function(n){return'<button data-go="'+n[0]+'" data-s="'+n[2]+'"><span class="f">'+n[1]+'</span></button>'}).join('')+'</nav><button class="btn" id="cl" aria-label="Close">'+I('x')+'<span class="ct">Close</span></button></div><article class="dp">';
   h+='<div class="bc"><button data-go="all">Home</button> › <button data-go="'+t+'">'+TN[t]+'</button> › <span>'+esc(org)+'</span> › <span>'+esc(x.title.slice(0,60))+'</span></div>';
   h+='<h1>'+esc(x.title)+'</h1><div class="meta">Post Date: '+new Date(x.posted).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})+' · Last Updated: '+new Date(x.updated||x.posted).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})+'</div>';
   h+='<div class="stat"><span class="stag'+(/Closed/.test(ST)?' off':'')+'">'+I('clock')+ST+'</span>'+(jb&&pt&&lf!==null&&lf>=0?'<span class="cdw">Closes in <b id="cd">…</b></span>':'')+'</div>';
@@ -513,7 +554,7 @@ function open(id){
   var fq=[];if(lv)fq.push(['What is the last date to apply for '+x.title+'?',lv]);if(x.vacancies)fq.push(['How many posts are there?','Total '+x.vacancies+' posts.']);if(hasA)fq.push(['What is the age limit?','Minimum '+(ag[0]||'-')+' years, maximum '+(ag[1]||'-')+' years, relaxation as per rules.']);if(x.qualification)fq.push(['What is the educational qualification required?',x.qualification]);if(x.selection)fq.push(['What is the selection process?',x.selection]);if(of)fq.push(['What is the official website?',of.host]);
   if(fq.length>1)h+=S('d-faq','Frequently Asked Questions','info',fq.map(function(q){return'<details class="fq"><summary>'+esc(q[0])+'</summary><p>'+esc(q[1])+'</p></details>'}).join(''));
   var R=related(x).slice(0,6);if(R.length)h+=S('d-rel','Related Updates','link',R.map(function(y){return'<button class="li" data-id="'+esc(y.id)+'"><b>'+esc(y.title)+'</b><small>'+TN[y._t]+' · '+ago(y.posted)+'</small></button>'}).join(''));
-  h+='<div class="acts"><button class="btn" id="cp">'+I('link')+'<span>Copy Page Link</span></button><button class="btn" id="pr">'+I('file')+'Print / Save as PDF</button><button class="btn" data-bk="'+esc(x.id)+'" id="bk2">'+I('star',saved[x.id]?'f':'')+(saved[x.id]?'Saved':'Save')+'</button></div>';
+  h+='<div class="acts"><button class="btn" id="cp">'+I('link')+'<span>Copy Page Link</span></button>'+(navigator.share?'<button class="btn" id="shr">'+I('up')+'Share</button>':'')+'<button class="btn" id="pr">'+I('file')+'Print / Save as PDF</button><button class="btn" data-bk="'+esc(x.id)+'" id="bk2">'+I('star',saved[x.id]?'f':'')+(saved[x.id]?'Saved':'Save')+'</button></div>';
   h+='<p class="disc"><b>Disclaimer:</b> Yahan di gayi jaankari sirf suchna ke liye hai. Apply karne se pehle dates, fee, age aur eligibility official notification se zaroor verify karein.</p></article>';
   $('sh').innerHTML=h;
   var jm={'d-dates':'Important Dates','d-fee':'Application Fee','d-age':'Age Limit','d-vac':'Vacancy','d-sel':'Selection','d-doc':'Documents','d-links':'Links'};
@@ -528,6 +569,7 @@ function open(id){
   if($('agb'))$('agb').onclick=function(){var v=$('dob').value;if(!v){$('agr').textContent='Pehle Date of Birth chuno.';return}var b=new Date(v),c=c0,y=c.getFullYear()-b.getFullYear(),m=c.getMonth()-b.getMonth(),d=c.getDate()-b.getDate();if(d<0){m--;d+=new Date(c.getFullYear(),c.getMonth(),0).getDate()}if(m<0){y--;m+=12}if(y<0){$('agr').textContent='DOB cutoff date ke baad ki hai.';return}var ok=(!mn||y>=mn)&&(!mx||y<mx||(y===mx&&m===0&&d===0));$('agr').innerHTML='Age on '+c.toLocaleDateString('en-IN',{dateStyle:'medium'})+(cut?'':' (aaj ki date)')+': <b>'+y+' Years, '+m+' Months, '+d+' Days</b><span class="'+(ok?'ok':'no')+'">'+(ok?'Eligible':'Not Eligible')+'</span><small>General category ke liye. Relaxation alag se lagta hai.</small>'};
   $('cp').onclick=function(){var l=location.href;(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(function(){$('cp').lastChild.textContent='Copied!'}).catch(function(){window.prompt('Link copy karo:',l)})};
   $('pr').onclick=function(){window.print()};
+  if($('shr'))$('shr').onclick=function(){navigator.share({title:x.title,text:x.title,url:location.href}).catch(function(){})};
 }
 function close(){clearInterval(CDT);var o=$('ov');if(o.classList.contains('full')){o.classList.remove('full');if(/^#post-/.test(location.hash)){try{history.replaceState(null,'','#'+tab);seo()}catch(e){}}}o.classList.remove('on');document.body.classList.remove('lock')}
 function toggle(id){if(saved[id])delete saved[id];else saved[id]=1;try{localStorage.setItem('sh_saved',JSON.stringify(saved))}catch(e){}draw();var b=$('bk2');if(b)b.innerHTML=I('star',saved[id]?'f':'')+(saved[id]?'Saved':'Save')}
@@ -549,7 +591,7 @@ $('q').addEventListener('input',function(){shown=PAGE;draw()});
 function theme(d){document.documentElement.dataset.th=d;var b=$('th');b.classList.toggle('on',d==='dark');b.setAttribute('aria-checked',String(d==='dark'));try{localStorage.setItem('sh_th',d)}catch(e){}}
 $('th').onclick=function(){theme(document.documentElement.dataset.th==='dark'?'light':'dark')};
 var qs=/[?&]q=([^&#]*)/.exec(location.search);if(qs){try{$('q').value=decodeURIComponent(qs[1].replace(/\+/g,' '))}catch(e){}}
-var th0='light';try{th0=localStorage.getItem('sh_th')||'light'}catch(e){}theme(th0);
+var th0='light';try{th0=localStorage.getItem('sh_th')||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}theme(th0);
 document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)loadAll()});
 $('yr').textContent=new Date().getFullYear();setInterval(loadAll,3*6e4);draw();loadAll();
