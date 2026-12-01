@@ -15,6 +15,7 @@ const SOURCES = process.env.SOURCES ? JSON.parse(process.env.SOURCES) : [
 const OUT = process.env.OUT || 'data', MAXNEW = 80, KEEP = 300;
 const OFFICIAL = /\.(gov|nic|ac|edu)\.in|\.gov\.in|ibps\.in|\.org\.in/i;
 const BAD = /(^|\.)(t\.me|telegram\.(me|org)|wa\.me|whatsapp\.com|facebook\.com|fb\.com|instagram\.com|youtube\.com|youtu\.be|vimeo\.com|twitter\.com|x\.com|linkedin\.com|play\.google\.com|apps\.apple\.com|bit\.ly|tinyurl\.com|t\.co)$/i;
+const AGG = /sarkariresults?\.|rojgarresult|freejobalert/i, JUNKH = /generatepress|wordpress\.(org|com)|gravatar|wp\.com|schema\.org/i;
 const H = { headers: { 'user-agent': 'Mozilla/5.0 (compatible; SarkariHubBot/1.0)' } };
 const ent = s => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#8211;|&ndash;|&#8212;/g, '-').replace(/&#8217;|&#8216;/g, "'").replace(/&#8377;/g, '₹').replace(/&#?\w+;/g, ' ');
 const strip = h => ent(h.replace(/<(script|style|nav|footer)[\s\S]*?<\/\1>/gi, ' ').replace(/<br\s*\/?>|<\/(p|div|li|tr|h\d|td|th)>/gi, '\n').replace(/<[^>]+>/g, ' ')).replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n+/g, '\n').trim();
@@ -41,15 +42,25 @@ export function extract(html, pageUrl) {
   const pick = (re, val) => kv.filter(([k, v]) => re.test(k) && (!val || val.test(v))).map(([k, v]) => ({ label: k, value: v.slice(0, 220) }));
   const uniq = a => { const s = new Set(); return a.filter(x => { const k = x.label.toLowerCase() + x.value; return s.has(k) ? 0 : s.add(k); }); };
   const first = re => (pick(re)[0] || {}).value || '';
-  const links = [], seen = new Set(), ph = host(pageUrl);
+  const links = [], seen = new Set(), ph = host(pageUrl), low = html.toLowerCase();
+  const GEN = /^(click( here| below)?|here|link|download( link| here)?|view|open|visit|get|check|go|official( website| site)?|website|home( page)?|direct link|apply( here| now)?|login( here)?)$/i;
+  const JK = /telegram|whatsapp|join (us|our)|follow|subscribe|youtube|channel|video|instagram|facebook|mobile app|download app|privacy|contact us|about us|disclaimer/i;
+  const clean = x => x.replace(/click here|click below|\bhere\b/ig, ' ').replace(/^[\s:|\-–—>»•*]+|[\s:|\-–—>»•*]+$/g, '').replace(/\s+/g, ' ').trim();
   for (const m of html.matchAll(/<a\s[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
-    const url = m[1].trim(), text = strip(m[2]).slice(0, 70);
-    if (!/^https?:/i.test(url) || host(url) === ph || BAD.test(host(url)) || seen.has(url) || !text) continue;
-    const t = text.toLowerCase();
+    const url = m[1].trim(), text = strip(m[2]).slice(0, 80), h = host(url);
+    if (!/^https?:/i.test(url) || h === ph || BAD.test(h) || JUNKH.test(h) || seen.has(url)) continue;
+    // the wording the source site uses: the link text, or (for "Click Here") the label in the same row / line
+    const at = m.index, st = Math.max(0, ...['<tr', '<li', '<p', '<div', '<br', '<h2', '<h3'].map(x => low.lastIndexOf(x, at)));
+    const before = clean(strip(html.slice(st, at))).slice(-80), after = clean(strip(html.slice(at + m[0].length, at + m[0].length + 160).split(/<\/(?:tr|li|p|div)>|<br/i)[0])).slice(0, 60);
+    const label = (GEN.test(clean(text)) || !clean(text) ? (before || after || text) : text).trim().slice(0, 80);
+    const t = (label + ' ' + text).toLowerCase();
     const k = /city|intimation|slip/.test(t) ? 'city' : /answer key|response sheet|objection/.test(t) ? 'key' : /admit|hall ticket|call letter/.test(t) ? 'admit'
       : /cut ?off/.test(t) ? 'cutoff' : /result|score|merit/.test(t) ? 'result' : /correction|edit|modif/.test(t) ? 'correction' : /fee|payment|challan/.test(t) ? 'pay'
       : /status/.test(t) ? 'status' : /login|candidate/.test(t) ? 'login' : /apply|registration|register|online form/.test(t) ? 'apply'
-      : /syllabus|pattern/.test(t) ? 'syllabus' : /notif|notice|advertis|advt|pdf|brochure|bulletin/.test(t) ? 'notice' : 'site'; seen.add(url); links.push({ label: text, url, kind: k, official: OFFICIAL.test(host(url)) });
+      : /syllabus|pattern/.test(t) ? 'syllabus' : /notif|notice|advertis|advt|pdf|brochure|bulletin/.test(t) ? 'notice'
+      : /official|website|home ?page/.test(t) || OFFICIAL.test(h) ? 'site' : null;
+    if (!k || !label || JK.test(label) || (AGG.test(h) && k !== 'notice')) continue;
+    seen.add(url); links.push({ label, text, url, kind: k, official: OFFICIAL.test(h) && !AGG.test(h), c: 1 });
   }
   links.sort((a, b) => b.official - a.official);
   return {
@@ -75,12 +86,12 @@ async function listPage(s) {
   }
   return out;
 }
-const REFRESH = 40, DAYS = 90;
+const REFRESH = 60, DAYS = 90;
 const uniqBy = (a, f) => { const s = new Set(); return a.filter(x => { const k = f(x); return s.has(k) ? 0 : s.add(k); }); };
 // New facts win, nothing already found is lost: links and dates only ever get added upward over time.
 function mergeEx(it, ex) {
   const before = JSON.stringify([it.links, it.dates, it.fee]);
-  it.links = uniqBy([...(it.links || []), ...(ex.links || [])], l => l.url).slice(0, 60);
+  it.links = uniqBy([...(ex.links || []), ...(it.links || []).filter(l => l.c || l.kind !== 'site')], l => l.url).slice(0, 60); it.v = 2; // new labels win; old unlabeled 'site' links are dropped
   for (const k of ['dates', 'fee']) { const nl = new Set((ex[k] || []).map(r => r.label.toLowerCase())); it[k] = [...(ex[k] || []), ...(it[k] || []).filter(r => !nl.has(r.label.toLowerCase()))].slice(0, 40); }
   for (const k of ['vacancies', 'salary', 'age', 'qualification', 'selection']) it[k] = ex[k] || it[k] || '';
   if (JSON.stringify([it.links, it.dates, it.fee]) !== before) it.updated = new Date().toISOString();
@@ -117,7 +128,7 @@ async function main() {
     if (m.it.sources.length < 6 && !m.it.sources.some(s => s.name === m.src)) m.it.sources.push({ name: m.src, url: m.link });
   }
   // Re-check recent posts so links that appear later (admit card, answer key, result) are added automatically
-  const recent = Object.values(db).flatMap(d => d.items).filter(i => !done.has(i) && Date.now() - new Date(i.posted) < DAYS * 864e5).sort((a, b) => (a.chk || '').localeCompare(b.chk || '')).slice(0, REFRESH);
+  const recent = Object.values(db).flatMap(d => d.items).filter(i => !done.has(i) && Date.now() - new Date(i.posted) < DAYS * 864e5).sort((a, b) => ((a.v ? '1' : '0') + (a.chk || '')).localeCompare((b.v ? '1' : '0') + (b.chk || ''))).slice(0, REFRESH);
   for (const it of recent) { for (const s of it.sources) await pull(it, s.url); it.chk = start; }
   const now = new Date().toISOString();
   for (const t of TYPES) {
