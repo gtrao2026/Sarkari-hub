@@ -333,7 +333,7 @@ svg{shape-rendering:geometricPrecision}
 }
 .net{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#231a15;color:#fff;padding:9px 18px;border-radius:99px;font-size:.8rem;font-weight:600;z-index:90;box-shadow:0 6px 18px rgba(0,0,0,.3);max-width:92vw;text-align:center}
 @media(max-width:560px){#inst span{display:none}#inst{padding:10px 12px}}
-.srcn{font-size:.62rem;color:var(--mu);margin-top:2px;opacity:.85}
+.srcn{font-size:.62rem;color:var(--mu);margin-top:6px;opacity:.9}.srcn a{color:var(--mu);text-decoration:underline}
 </style>
 <script>
 /* Sarkari Hub v7 add-on. Load in <head> BEFORE the main script: v7.js */
@@ -679,8 +679,16 @@ function ul(a,o){return'<'+(o?'ol':'ul')+'>'+a.map(function(s){return'<li>'+esc(
 function tbl(h,r,c){return'<div class="tw"><table class="tbl"><tr>'+h.map(function(x,i){return'<th'+(c&&c.indexOf(i)>-1?' class="c"':'')+'>'+esc(x)+'</th>'}).join('')+'</tr>'+r.map(function(x){return'<tr>'+x.map(function(y,i){return'<td'+(c&&c.indexOf(i)>-1?' class="c"':'')+'>'+esc(y)+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>'}
 function related(x){var w=String(x.org||'').toLowerCase().split(/\s+/).filter(function(a){return a.length>2}).slice(0,2).join(' ');if(w.length<4)return[];return everything().filter(function(y){return y.id!==x.id&&y.title.toLowerCase().indexOf(w)>-1}).slice(0,6)}
 function qi(ic,t,v){return'<div><small>'+I(ic)+t+'</small><b>'+esc(v)+'</b></div>'}
-var CDT=0,KO=['apply','login','pay','status','correction','city','admit','key','result','cutoff','notice','syllabus','site'];
+var CDT=0,KO=['syllabus','result','cutoff','key','city','admit','status','correction','pay','login','apply','notice','site'];
 function kv(a){return a.map(function(r){return'<div class="row"><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>'}).join('')}
+function eligCard(x){var a=xAge(x),mn=parseInt(a[0]),mx=parseInt(a[1]),hv=!isNaN(mn)||!isNaN(mx),rel={},fee={},rows=[],h='';
+  String(x.relax||'').split(/[;,|\n]/).forEach(function(g){var y=g.match(/(\d+)\s*(?:years?|yrs?)/i);if(!y)return;CATF.forEach(function(c){if(c[1].test(g)&&rel[c[0]]==null)rel[c[0]]=+y[1]})});
+  (x.fee||[]).forEach(function(r){if(/date|last|window|mode/i.test(r.label))return;CATF.forEach(function(c){if(c[1].test(r.label)&&!fee[c[0]])fee[c[0]]=r.value})});
+  CATF.forEach(function(c){var n=c[0],r=rel[n]!=null?rel[n]:(n==='General / UR'&&hv?0:null);if(r==null&&!fee[n])return;
+    rows.push([n,!hv?'-':(isNaN(mn)?'-':mn)+' – '+(isNaN(mx)?'-':(r==null?mx+' + relaxation':mx+r))+' years',fee[n]||'-'])});
+  if(rows.length)h+=tbl(['Category','Age Limit','Application Fee'],rows);else{if(x.age)h+='<p><b>Age limit:</b> '+esc(x.age)+'</p>';if(x.relax)h+='<p><b>Age relaxation:</b> '+esc(x.relax)+'</p>'}
+  if(x.qualification)h+='<h4>Educational Qualification</h4><p>'+esc(x.qualification)+'</p>';
+  return h?h+'<p class="nt">Age is calculated as on the cut-off date given in the official notification. Always verify details there.</p>':''}
 function open(id){
   var x=everything().filter(function(i){return i.id===id})[0];if(!x)return;
   var L=linkSet(x),s0=std(x),sd=s0.o,lv=sd.last||'',lf=left(x),ag=xAge(x),E=x.extra||[],t=x._t,org=x.org||x.source.name,pt=pd(lv),jb=(t==='jobs'||t==='admission');
@@ -693,7 +701,7 @@ function open(id){
   h+='<div class="stat"><span class="stag'+(/Closed/.test(ST)?' off':'')+'">'+I('clock')+ST+'</span>'+(jb&&pt&&lf!==null&&lf>=0?'<span class="cdw">Closes in <b id="cd">…</b></span>':'')+'</div>';
   var ad=(E.filter(function(e){return/advt|advertisement|notification no|notice no/i.test(e.label)})[0]||{}).value;
   var sh=x.short||('Recruiting body: '+org+'. '+(ad?'Advertisement No: '+ad+'. ':'')+(x.vacancies?'Total vacancies: '+x.vacancies+'. ':'')+(jb?'Application mode: Online.':''));
-  h+='<p class="si">'+esc(sh)+'</p><div class="qj" id="qj"></div>';
+  h+='<p class="si">'+esc(sh)+'</p><div class="qj" id="qj"></div>';var el=eligCard(x);if(el)h+=S('d-elig','Eligibility Criteria (Category-wise)','check',el);
   /* dates */
   var dr='<div class="row"><span><i class="dt"></i>Posted On</span><b>'+dt(x.posted)+'</b></div>';
   KD.forEach(function(k){if(sd[k[0]])dr+='<div class="row '+state(sd[k[0]])+'"><span><i class="dt"></i>'+k[1]+'</span><b>'+esc(sd[k[0]])+'</b></div>'});
@@ -725,10 +733,10 @@ function open(id){
   if(x.instr&&x.instr.length)h+=S('d-ins','Important Instructions','alert',ul(x.instr));
   var used=/advt|advertisement|notification no|notice no|height|chest|race|running|\brun\b|long jump|high jump|location|posting|place/i,ex2=E.filter(function(e){return e&&e.label&&e.value&&!used.test(e.label)});if(ex2.length)h+=S('d-more','More Details','info',rows(ex2));
   /* links: only what exists */
-  var lt=KO.map(function(k){var m=L.filter(function(l){return l.k===k});return m.length?'<tr><td>'+esc(LB[k])+'</td><td>'+m.map(function(l){return'<a class="lb" href="'+esc(l.url)+'" target="_blank" rel="noopener nofollow">'+esc(l.name)+(l.off?' ✓':'')+'</a>'}).join(' ')+'<span class="ok">Active</span></td></tr>':''}).join('');
-  var lk=lt?'<div class="tw"><table class="tbl lt"><thead><tr><th>Link Description</th><th>Direct Action Link</th></tr></thead><tbody>'+lt+'</tbody></table></div>':'<p>No direct official link found yet. See the source page for full details.</p>';
-  lk+='<p class="nt">Source page: <a href="'+esc(x.source.url)+'" target="_blank" rel="noopener nofollow">View original post</a></p><p class="srcn">Source website: '+esc(x.source.name)+(hostOf(x.source.url)?' ('+esc(hostOf(x.source.url))+')':'')+'</p>';
-  if(jb)lk+='<p class="nt">Resize photo / signature and PDF tools: <a href="'+TOOL+'" target="_blank" rel="noopener">PDFly Tools</a></p>';h+=S('d-links','Important Links','link',lk);
+  var lt=KO.map(function(k){return L.filter(function(l){return l.k===k}).map(function(l){var nm=l.name,t=nm.indexOf(LB[k])===0?nm:LB[k]+' – '+nm;return'<tr><td>'+esc(t)+'</td><td><a class="lb" href="'+esc(l.url)+'" target="_blank" rel="noopener nofollow">Click Here'+(l.off?' ✓':'')+'</a></td></tr>'}).join('')}).join('');
+  var lk=lt?'<div class="tw"><table class="tbl lt"><thead><tr><th>Link Description</th><th>Direct Link</th></tr></thead><tbody>'+lt+'</tbody></table></div>':'<p>No direct link is available yet. New links appear here automatically as soon as they are published.</p>';
+  var srcn='<p class="srcn">'+(x.sources&&x.sources.length?x.sources:[x.source]).filter(function(q){return q&&q.name}).map(function(q){return q.url&&q.url!=='#'?'<a href="'+esc(q.url)+'" target="_blank" rel="noopener nofollow">'+esc(q.name)+'</a>':esc(q.name)}).join(', ')+'</p>';
+  if(jb)lk+='<p class="nt">Resize photo / signature and PDF tools: <a href="'+TOOL+'" target="_blank" rel="noopener">PDFly Tools</a></p>';lk+=srcn;h+=S('d-links','Important Links','link',lk);
   var of=L.filter(function(l){return l.off})[0]||L.filter(function(l){return l.k==='site'})[0];
   var fq=[];if(lv)fq.push(['What is the last date to apply for '+x.title+'?',lv]);if(x.vacancies)fq.push(['How many posts are there?','Total '+x.vacancies+' posts.']);if(hasA)fq.push(['What is the age limit?','Minimum '+(ag[0]||'-')+' years, maximum '+(ag[1]||'-')+' years, relaxation as per rules.']);if(x.qualification)fq.push(['What is the educational qualification required?',x.qualification]);if(x.selection)fq.push(['What is the selection process?',x.selection]);if(of)fq.push(['What is the official website?',of.host]);
   if(fq.length>1)h+=S('d-faq','Frequently Asked Questions','info',fq.map(function(q){return'<details class="fq"><summary>'+esc(q[0])+'</summary><p>'+esc(q[1])+'</p></details>'}).join(''));
@@ -736,7 +744,7 @@ function open(id){
   h+='<div class="acts"><button class="btn" id="cp">'+I('link')+'<span>Copy Page Link</span></button>'+(navigator.share?'<button class="btn" id="shr">'+I('up')+'Share</button>':'')+'<button class="btn" id="pr">'+I('file')+'Print / Save as PDF</button><button class="btn" data-bk="'+esc(x.id)+'" id="bk2">'+I('star',saved[x.id]?'f':'')+(saved[x.id]?'Saved':'Save')+'</button></div>';
   h+='<p class="disc"><b>Disclaimer:</b> The information here is for reference only. Before applying, verify dates, fee, age and eligibility from the official notification.</p></article>';
   $('sh').innerHTML=h;
-  var jm={'d-dates':'Important Dates','d-fee':'Application Fee','d-age':'Age Limit','d-vac':'Vacancy','d-sel':'Selection','d-doc':'Documents','d-links':'Links'};
+  var jm={'d-elig':'Eligibility','d-dates':'Important Dates','d-fee':'Application Fee','d-age':'Age Limit','d-vac':'Vacancy','d-sel':'Selection','d-doc':'Documents','d-links':'Links'};
   $('qj').innerHTML=SC.filter(function(s){return jm[s[0]]}).map(function(s){return'<button data-j="'+s[0]+'">'+jm[s[0]]+'</button>'}).join('');
   $('ov').classList.add('on','full');document.body.classList.add('lock');$('sh').scrollTop=0;$('cl').onclick=close;
   try{if(location.hash!=='#post-'+id)history.pushState(null,'','#post-'+id)}catch(e){}
