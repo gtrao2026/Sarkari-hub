@@ -327,7 +327,7 @@ svg{shape-rendering:geometricPrecision}
   .dn{gap:0}
   .dn button{flex:1 0 auto;padding:8px 7px;font-size:.68rem;border-radius:99px}
   .dn .f{display:none}
-  .dn button:after{content:attr(data-s)}
+  .dn button:after{content:attr(data-sl)}
   #cl{width:34px;height:34px;padding:0;border-radius:50%}
   #cl .ct{display:none}
 }
@@ -595,10 +595,11 @@ function left(x){var v=std(x).o.last,d=v&&pd(v);return d?Math.ceil((d-today())/8
 function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return''}}
 function pop(x){var s=0;if(HOT.test(x.title)||/\bib\b|isro|drdo|acio|uppsc|bpsc|rbi|india post|\bgds\b/i.test(x.title))s+=40;var n=parseInt(String(x.vacancies||'').replace(/\D/g,''),10)||0;if(n)s+=Math.min(30,Math.log10(n+1)*9);s+=Math.max(0,30-(Date.now()-new Date(x.posted))/36e5/12);if(/admit card|result/i.test(x.title))s+=8;var l=left(x);if(l!==null&&l>=0&&l<=10)s+=10;return s}
 function trending(n){var a=everything().filter(function(x){return Date.now()-new Date(x.posted)<60*864e5});if(a.length<n)a=everything();return a.map(function(x){return{x:x,s:pop(x)}}).sort(function(a,b){return b.s-a.s}).slice(0,n).map(function(o){return o.x})}
-function linkSet(x){var raw=[],cnt={},idx={};(x.links||[]).forEach(function(l){var h=l&&(l.host||hostOf(l.url));if(!l||!l.url||!/^https?:\/\//i.test(l.url)||JUNK.test((l.label||'')+' '+(l.text||''))||BADH.test(h))return;var k=LB[l.kind]?l.kind:'site';cnt[k]=(cnt[k]||0)+1;raw.push({k:k,h:h,l:l})});
-  return raw.map(function(r){var k=r.k,n=idx[k]=(idx[k]||0)+1,name=LB[k],tx=String(r.l.text||'').replace(/\s+/g,' ').trim();
-    if(cnt[k]>1){if(k==='site')name=n===1?LB.site:r.h;else if(tx.length>3&&!/^(click here|click|here|link|view|open|visit|download|get)$/i.test(tx)&&tx.toLowerCase()!==LB[k].toLowerCase())name=tx.slice(0,44);else name=LB[k]+' '+n}
-    return{k:k,name:name,host:r.h,url:r.l.url,off:r.l.official}})}
+var GEN=/^(click( here| below)?|here|link|download( link| here)?|view|open|visit|get|check|go|official( website| site)?|website|home( page)?|direct link|apply( here| now)?|login( here)?)$/i,AGG=/sarkariresults?\.|rojgar|freejob|generatepress|wordpress|gravatar/i;
+function linkSet(x){var raw=[],su={},sh={};(x.links||[]).forEach(function(l){var h=l&&(l.host||hostOf(l.url));if(!l||!l.url||su[l.url]||!/^https?:\/\//i.test(l.url)||JUNK.test((l.label||'')+' '+(l.text||''))||BADH.test(h)||/generatepress|wordpress|gravatar/i.test(h))return;var k=LB[l.kind]?l.kind:'site';
+  if(k==='site'&&(!l.official||AGG.test(h)||sh[h]))return;su[l.url]=1;if(k==='site')sh[h]=1;
+  var tx=String(l.label||l.text||'').replace(/\s+/g,' ').trim(),g=GEN.test(tx.replace(/[^a-z ]/gi,'').trim());raw.push({k:k,name:g||tx.length<3?LB[k]:tx.slice(0,80),host:h,url:l.url,off:l.official})});
+  var ns=raw.filter(function(r){return r.k==='site'}).length;if(ns>1)raw.forEach(function(r){if(r.k==='site')r.name=LB.site+' – '+r.host});return raw}
 function load(t){return fetch('data/'+FILE[t]+'.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){DB[t]=(j.items||[]).map(function(i){i._t=t;return i});seen[t]=j.updated}).catch(function(){})}
 function loadAll(){return Promise.all(Object.keys(FILE).map(load)).then(function(){
   var u=Object.keys(seen).map(function(k){return seen[k]}).filter(Boolean).sort().pop();
@@ -695,7 +696,7 @@ function open(id){
   var ST=jb?(lf===null?'Check Notification':lf<0?'Form Closed':lf<=7?'Last Date Approaching':'Form Active'):{admit:'Admit Card Out',results:'Result Declared',key:'Answer Key Out',syllabus:'Syllabus Out'}[t];
   var nav=[['all','Home','Home'],['jobs','Latest Jobs','Jobs'],['admit','Admit Card','Admit'],['results','Result','Result'],['key','Answer Key','Key'],['syllabus','Syllabus','Syllabus'],['admission','Admission','Admission']],SC=[];
   var S=function(i,lb,ic,b){SC.push([i,lb]);return'<section class="sec" id="'+i+'"><h3>'+I(ic)+lb+'</h3>'+b+'</section>'};
-  var h='<div class="dh"><nav class="dn" aria-label="Main">'+nav.map(function(n){return'<button data-go="'+n[0]+'" data-s="'+n[2]+'"><span class="f">'+n[1]+'</span></button>'}).join('')+'</nav><button class="btn" id="cl" aria-label="Close">'+I('x')+'<span class="ct">Close</span></button></div><article class="dp">';
+  var h='<div class="dh"><nav class="dn" aria-label="Main">'+nav.map(function(n){return'<button data-go="'+n[0]+'" data-sl="'+n[2]+'"><span class="f">'+n[1]+'</span></button>'}).join('')+'</nav><button class="btn" id="cl" aria-label="Close">'+I('x')+'<span class="ct">Close</span></button></div><article class="dp">';
   h+='<div class="bc"><button data-go="all">Home</button> › <button data-go="'+t+'">'+TN[t]+'</button> › <span>'+esc(org)+'</span> › <span>'+esc(x.title.slice(0,60))+'</span></div>';
   h+='<h1>'+esc(x.title)+'</h1><div class="meta">Post Date: '+new Date(x.posted).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})+' · Last Updated: '+new Date(x.updated||x.posted).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})+'</div>';
   h+='<div class="stat"><span class="stag'+(/Closed/.test(ST)?' off':'')+'">'+I('clock')+ST+'</span>'+(jb&&pt&&lf!==null&&lf>=0?'<span class="cdw">Closes in <b id="cd">…</b></span>':'')+'</div>';
@@ -733,7 +734,7 @@ function open(id){
   if(x.instr&&x.instr.length)h+=S('d-ins','Important Instructions','alert',ul(x.instr));
   var used=/advt|advertisement|notification no|notice no|height|chest|race|running|\brun\b|long jump|high jump|location|posting|place/i,ex2=E.filter(function(e){return e&&e.label&&e.value&&!used.test(e.label)});if(ex2.length)h+=S('d-more','More Details','info',rows(ex2));
   /* links: only what exists */
-  var lt=KO.map(function(k){return L.filter(function(l){return l.k===k}).map(function(l){var nm=l.name,t=nm.indexOf(LB[k])===0?nm:LB[k]+' – '+nm;return'<tr><td>'+esc(t)+'</td><td><a class="lb" href="'+esc(l.url)+'" target="_blank" rel="noopener nofollow">Click Here'+(l.off?' ✓':'')+'</a></td></tr>'}).join('')}).join('');
+  var lt=KO.map(function(k){return L.filter(function(l){return l.k===k}).map(function(l){var t=l.name;return'<tr><td>'+esc(t)+'</td><td><a class="lb" href="'+esc(l.url)+'" target="_blank" rel="noopener nofollow">Click Here'+(l.off?' ✓':'')+'</a></td></tr>'}).join('')}).join('');
   var lk=lt?'<div class="tw"><table class="tbl lt"><thead><tr><th>Link Description</th><th>Direct Link</th></tr></thead><tbody>'+lt+'</tbody></table></div>':'<p>No direct link is available yet. New links appear here automatically as soon as they are published.</p>';
   var srcn='<p class="srcn">'+(x.sources&&x.sources.length?x.sources:[x.source]).filter(function(q){return q&&q.name}).map(function(q){return q.url&&q.url!=='#'?'<a href="'+esc(q.url)+'" target="_blank" rel="noopener nofollow">'+esc(q.name)+'</a>':esc(q.name)}).join(', ')+'</p>';
   if(jb)lk+='<p class="nt">Resize photo / signature and PDF tools: <a href="'+TOOL+'" target="_blank" rel="noopener">PDFly Tools</a></p>';lk+=srcn;h+=S('d-links','Important Links','link',lk);
