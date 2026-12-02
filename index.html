@@ -22,6 +22,24 @@
 <script type="application/ld+json" id="ld">{}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<script>window.__she=[];window.addEventListener('error',function(e){try{window.__she.push(String(e.message||e))}catch(x){}});
+setTimeout(function(){
+  var ok=document.querySelector('#tabs .tab');
+  if(ok&&window.__she.length===0)return;
+  if(ok)return;
+  var d=document.createElement('div');
+  d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#b91c1c;color:#fff;padding:12px 14px;font:600 14px/1.5 system-ui,sans-serif';
+  d.innerHTML='Page poori tarah load nahi hua'+(window.__she.length?' ('+String(window.__she[0]).replace(/</g,'&lt;').slice(0,120)+')':'')+'. Neeche button se cache saaf karke dobara kholo; phir bhi na chale to index.html file dobara upload karo.<br><button id="__fx" style="margin-top:8px;padding:8px 14px;border:0;border-radius:99px;font-weight:800;background:#fff;color:#b91c1c">Cache saaf karo &amp; Reload</button>';
+  document.body.appendChild(d);
+  document.getElementById('__fx').onclick=function(){
+    var p=[];
+    if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}));
+    if(window.caches&&caches.keys)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(n){return caches.delete(n)}))}));
+    try{localStorage.removeItem('sh7_jobs')}catch(e){}
+    Promise.all(p).catch(function(){}).then(function(){location.reload()});
+  };
+},2500);
+</script>
 <style>
 :root{--bg:#fdeee3;--sf:#fff;--tx:#231a15;--mu:#8a766a;--bd:#f2ddcf;--in:#fbefe6;--br:#f26b2b;--br2:#f26b2b;--acc:#c2410c;--ok:#1f9d55;--er:#dc2626;--sh:0 1px 2px rgba(120,60,20,.06),0 8px 24px rgba(120,60,20,.07);--grad:#f26b2b;--hero:#2b1a12;--gl:#fff}
 [data-th=dark]{--bg:#0a0a0a;--sf:#161210;--tx:#f6ede6;--mu:#a8968a;--bd:#2a211b;--in:#1f1814;--br:#ff7a3d;--br2:#ff7a3d;--acc:#ffa94d;--ok:#4ade80;--er:#f87171;--sh:none;--grad:#ff7a3d;--hero:#0f0b09}
@@ -802,14 +820,4 @@ function open(id){
   if(fq.length>1)h+=S('d-faq','Frequently Asked Questions','info',fq.map(function(q){return'<details class="fq"><summary>'+esc(q[0])+'</summary><p>'+esc(q[1])+'</p></details>'}).join(''));
   var R=related(x).slice(0,6);if(R.length)h+=S('d-rel','Related Updates','link',R.map(function(y){return'<button class="li" data-id="'+esc(y.id)+'"><b>'+esc(y.title)+'</b><small>'+TN[y._t]+' · '+ago(y.posted)+'</small></button>'}).join(''));
   h+='<div class="acts"><button class="btn" id="cp">'+I('link')+'<span>Copy Page Link</span></button>'+(navigator.share?'<button class="btn" id="shr">'+I('up')+'Share</button>':'')+'<button class="btn" id="pr">'+I('file')+'Print / Save as PDF</button><button class="btn" data-bk="'+esc(x.id)+'" id="bk2">'+I('star',saved[x.id]?'f':'')+(saved[x.id]?'Saved':'Save')+'</button></div>';
-  h+='<p class="disc"><b>Disclaimer:</b> The information here is for reference only. Before applying, verify dates, fee, age and eligibility from the official notification.</p></article>';
-  $('sh').innerHTML=h;
-  var jm={'d-elig':'Eligibility','d-dates':'Important Dates','d-fee':'Application Fee','d-age':'Age Limit','d-vac':'Vacancy','d-cat':'Category Vacancy','d-sel':'Selection','d-doc':'Documents','d-how':'Apply Process','d-links':'Links'};
-  $('qj').innerHTML=SC.filter(function(s){return jm[s[0]]}).map(function(s){return'<button data-j="'+s[0]+'">'+jm[s[0]]+'</button>'}).join('');
-  $('ov').classList.add('on','full');document.body.classList.add('lock');$('sh').scrollTop=0;$('cl').onclick=close;
-  try{if(location.hash!=='#post-'+id)history.pushState(null,'','#post-'+id)}catch(e){}
-  document.title=x.title+' | Sarkari Hub';setm('meta[name=description]','content',sh.slice(0,155));
-  var url=location.protocol.indexOf('http')===0?location.origin+location.pathname+'#post-'+id:'',g=[{'@type':'BreadcrumbList',itemListElement:[['Home',1],[TN[t],2],[org,3],[x.title,4]].map(function(b){return{'@type':'ListItem',position:b[1],name:b[0]}})},{'@type':'Article',headline:x.title,datePublished:x.posted,dateModified:x.updated||x.posted}];
-  if(url)g[1].mainEntityOfPage=url;if(fq.length>1)g.push({'@type':'FAQPage',mainEntity:fq.map(function(q){return{'@type':'Question',name:q[0],acceptedAnswer:{'@type':'Answer',text:q[1]}}})});
-  $('ld').textContent=JSON.stringify({'@context':'https://schema.org','@graph':g});
-  clearInterv
+  h+='<p class="disc"><b>Disclaimer:</b> The information here
