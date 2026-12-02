@@ -341,6 +341,42 @@ svg{shape-rendering:geometricPrecision}
 .dp .sec{margin-bottom:14px}.sec{overflow-wrap:anywhere}
 .dp{padding-bottom:calc(48px + env(safe-area-inset-bottom))}
 @media(max-width:480px){.lt td:first-child{width:58%;font-size:.8rem}.lt .lb{padding:7px 12px;font-size:.74rem}}
+/* v9 section layouts */
+.pdt{display:inline-flex;flex-wrap:wrap;gap:4px 14px;background:var(--in);border:1px solid var(--bd);border-radius:12px;padding:8px 14px;font-weight:700;color:var(--tx);font-size:.8rem}
+.dp .sec{border-left:5px solid var(--sc,var(--br));border-radius:16px}
+.dp .sec h3{color:var(--sc,var(--br));font-size:1rem}
+#d-dates{--sc:#2563eb}#d-fee{--sc:#16a34a}#d-age{--sc:#d97706}#d-vac{--sc:#7c3aed}#d-cat{--sc:#be185d}#d-doc{--sc:#0e7490}#d-how{--sc:#f26b2b}#d-links{--sc:#047857}#d-sel{--sc:#4338ca}#d-pet{--sc:#b45309}#d-ins{--sc:#dc2626}#d-more{--sc:#64748b}
+.dtg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
+.dtl{border:1px solid var(--bd);border-left:4px solid var(--bd);border-radius:12px;padding:10px 12px;background:var(--in)}
+.dtl small{display:block;color:var(--mu);font-size:.72rem;font-weight:700}.dtl b{font-size:.92rem;line-height:1.35;word-break:break-word}
+.dtl.next{border-left-color:var(--ok)}.dtl.now{border-left-color:var(--er)}.dtl.past b,.dtl.na b{color:var(--mu);font-weight:500}.dtl.na b{font-style:italic}
+.fcg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(48%,140px),1fr));gap:10px}
+.fcc{border:1px solid var(--bd);border-radius:12px;padding:10px 12px;background:var(--in);text-align:center}
+.fcc small{display:block;color:var(--mu);font-size:.72rem;font-weight:700}.fcc b{font-size:1.05rem;color:var(--ok)}
+.agh{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}
+.ags{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1;min-width:230px}
+.agm{border:1px solid var(--bd);border-radius:12px;padding:10px 12px;background:var(--in);text-align:center}
+.agm small{display:block;color:var(--mu);font-size:.72rem;font-weight:700}.agm b{font-size:1.1rem;color:var(--acc)}
+.agt{padding:8px 14px!important;font-size:.76rem!important;flex:none}
+.tp{display:inline-flex;flex-direction:column;background:var(--in);border:1px solid var(--bd);border-radius:12px;padding:8px 18px;margin-bottom:10px}
+.tp small{color:var(--mu);font-size:.72rem;font-weight:700}.tp b{font-size:1.4rem;color:var(--br)}
+.pcg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px}
+.pc{border:1px solid var(--bd);border-radius:14px;padding:12px;background:var(--in)}
+.ph{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.ph b{font-size:.92rem;line-height:1.35}
+.ph span{flex:none;background:var(--br);color:#fff;border-radius:99px;padding:2px 10px;font-size:.72rem;font-weight:800}
+.pr{margin-top:8px;font-size:.82rem;line-height:1.5}.pr small{display:block;color:var(--mu);font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+#d-doc ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px;padding:0}
+#d-doc li{position:relative;background:var(--in);border-radius:10px;padding:9px 12px 9px 34px}
+#d-doc li:before{content:"✓";position:absolute;left:12px;color:var(--ok);font-weight:800}
+#d-how ol{list-style:none;counter-reset:s;padding:0;display:grid;gap:8px}
+#d-how li{counter-increment:s;position:relative;background:var(--in);border-radius:12px;padding:10px 12px 10px 50px;min-height:46px}
+#d-how li:before{content:counter(s);position:absolute;left:12px;top:9px;width:26px;height:26px;border-radius:50%;background:var(--br);color:#fff;display:grid;place-items:center;font-weight:800;font-size:.8rem}
+.lkl{display:grid;gap:8px}
+.lkr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;background:var(--in)}
+.lkt{min-width:0;display:flex;flex-direction:column;gap:2px}.lkk{font-weight:800;font-size:.86rem;color:var(--br)}
+.lkt b{font-size:.76rem;color:var(--mu);font-weight:600;overflow-wrap:anywhere}.lkr .lb{flex:none;white-space:nowrap;margin:0}
+@media(min-width:800px){.lkl{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.dp .sec{padding:12px}.lkk{font-size:.8rem}}
 </style>
 <script>
 /* Sarkari Hub v7 add-on. Load in <head> BEFORE the main script: v7.js */
@@ -576,11 +612,11 @@ var CATS=[['All',null,''],['Last Date Soon','soon','hour'],['Railway',/railway|r
 var ITI=/\biti\b|10th|10\+|matric|8th|10 pass|tradesman|apprentice|technician|workshop|\bmts\b|multi.?tasking|peon|driver|constable|group d|lineman|helper|fireman|attendant|trade\b/i,OUTS=/outsourc|contract|temporary|daily wage|samvida|manpower|walk.?in|ad.?hoc|guest|consultant|engagement|part.?time|locum|\bnhm\b|anganwadi|rojgar sahayak|shiksha mitra|fixed term|deputation/i;
 var STS=[['Andhra Pradesh',/andhra|appsc/i],['Arunachal Pradesh',/arunachal/i],['Assam',/assam|apsc|slprb|adre/i],['Bihar',/bihar|bpsc|bssc|bsssc|csbc/i],['Chhattisgarh',/chhattisgarh|cgpsc|vyapam|\bcg\b/i],['Goa',/\bgoa\b/i],['Gujarat',/gujarat|gpsc|gsssb|gseb/i],['Haryana',/haryana|hssc|hpsc|htet/i],['Himachal Pradesh',/himachal|hppsc|hpru|\bhp\b/i],['Jharkhand',/jharkhand|jssc|jpsc/i],['Karnataka',/karnataka|kpsc|\bkea\b/i],['Kerala',/kerala|ktet/i],['Madhya Pradesh',/madhya pradesh|mppsc|mpesb|\bmp\b/i],['Maharashtra',/maharashtra|mpsc|mahatet|mahagenco/i],['Manipur',/manipur/i],['Meghalaya',/meghalaya/i],['Mizoram',/mizoram/i],['Nagaland',/nagaland/i],['Odisha',/odisha|orissa|opsc|ossc|osssc/i],['Punjab',/punjab|ppsc|pstet|pssb/i],['Rajasthan',/rajasthan|rpsc|rsmssb|rssb|reet/i],['Sikkim',/sikkim/i],['Tamil Nadu',/tamil|tnpsc|tntet|\btn\b/i],['Telangana',/telangana|tspsc|tgpsc/i],['Tripura',/tripura/i],['Uttar Pradesh',/uttar pradesh|uppsc|upsssc|uppbpb|uptet|\bup\b/i],['Uttarakhand',/uttarakhand|ukpsc|uksssc|utet/i],['West Bengal',/west bengal|wbpsc|wbssc|wbp\b|\bwb\b/i],['Delhi',/delhi|dsssb|ndmc/i],['Jammu & Kashmir',/jammu|kashmir|jkssb|jkpsc|j&k/i],['Ladakh',/ladakh/i],['Chandigarh',/chandigarh/i],['Puducherry',/puducherry|pondicherry/i],['Andaman & Nicobar',/andaman/i],['Lakshadweep',/lakshadweep/i],['Dadra, Nagar Haveli & Daman Diu',/dadra|daman|diu\b/i]],sidx=-1;
 function cats(){return tab==='admit'?ADM.concat(CATS.slice(2)):CATS}
-var LB={apply:'Apply Online',pay:'Pay Application Fee',login:'Candidate Login',status:'Check Application Status',correction:'Correction / Edit Form',admit:'Download Admit Card',city:'Check Exam City / Slip',result:'Check Result',cutoff:'Check Cut Off',key:'Download Answer Key',notice:'Download Notification',syllabus:'Download Syllabus',site:'Official Website'};
+var LB={apply:'Apply Link',pay:'Fee Payment Link',login:'Login Link',status:'Application Status Link',correction:'Correction / Edit Link',admit:'Admit Card Download Link',city:'Exam City Link',result:'Result Link',cutoff:'Cutoff Link',key:'Answer Key Download Link',notice:'Notification Link',syllabus:'Syllabus Link',site:'Official Website Link'};
 var IC={apply:'send',pay:'wallet',login:'lock',status:'clock',correction:'edit',admit:'id',city:'pin',result:'chart',cutoff:'trend',key:'key',notice:'file',syllabus:'book',site:'globe'};
 var LG=[['Apply, Login & Payment',['apply','login','pay','status','correction']],['Admit Card, Result & Answer Key',['admit','city','result','cutoff','key']],['Notification & Syllabus',['notice','syllabus']],['Official Website',['site']]];
-var JUNK=/whatsapp|telegram|join (us|our)|follow (us|on)|subscribe|facebook|instagram|youtube|twitter|video|channel|download app|mobile app|privacy|contact us|about us|disclaimer/i;
-var BADH=/(^|\.)(t\.me|telegram\.(me|org)|wa\.me|wa\.link|whatsapp\.com|facebook\.com|fb\.com|instagram\.com|youtube\.com|youtu\.be|vimeo\.com|twitter\.com|x\.com|linkedin\.com|snapchat\.com|pinterest\.com|threads\.net|play\.google\.com|apps\.apple\.com|bit\.ly|tinyurl\.com|t\.co|goo\.gl)$/i;
+var JUNK=/\bapp\b|whatsapp|telegram|join (us|our)|follow|subscribe|facebook|instagram|youtube|twitter|video|channel|download app|mobile app|privacy|contact us|about us|disclaimer|converter|resume|biodata|calculator|sarkari ?result|rojgar ?result|free ?job ?alert|sarkari ?exam|job ?alert/i;
+var BADH=/(^|\.)(t\.me|telegram\.(me|org)|wa\.me|wa\.link|whatsapp\.com|facebook\.com|fb\.com|instagram\.com|youtube\.com|youtu\.be|vimeo\.com|twitter\.com|x\.com|linkedin\.com|snapchat\.com|pinterest\.com|threads\.net|play\.google\.com|apps\.apple\.com|bit\.ly|tinyurl\.com|t\.co|goo\.gl)$|(sarkariresult|sarkari-result|freejobalert|rojgarresult|rojgar-result|sarkarijobfind|sarkariexam|jobsarkari|adda247|testbook|jagranjosh|careers360|oliveboard|byjus|unacademy|studyiq|gktoday|naukri|blogspot)\./i;
 var HOT=/\bssc\b|cgl|chsl|\bmts\b|\bgd\b|rrb|railway|ntpc|group d|\balp\b|upsc|ibps|sbi|\bpo\b|clerk|police|constable|\bsi\b|\btet\b|ctet|uptet|neet|jee|cuet|\bnda\b|\bcds\b|agniveer|army|navy|air force|bpsc|uppsc|upsssc|\bpet\b|lekhpal|patwari|teacher|kvs|nvs|bank|nursing|aiims|ssb|capf/i;
 var KD=[['start','Form Start Date',function(l){return/begin|start|open|commenc/i.test(l)&&!/exam|test|result|admit|answer/i.test(l)}],['last','Form Last Date',function(l){return/last|closing|deadline|end date/i.test(l)&&!/exam|result|admit|fee|payment|correction/i.test(l)}],
  ['fee','Fee Payment Last Date',function(l){return/(fee|payment).*(date|last)|last.*(fee|payment)|fee payment/i.test(l)}],['corr','Correction Window',function(l){return/correction|edit window|modification/i.test(l)}],
@@ -603,7 +639,7 @@ function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){
 function pop(x){var s=0;if(HOT.test(x.title)||/\bib\b|isro|drdo|acio|uppsc|bpsc|rbi|india post|\bgds\b/i.test(x.title))s+=40;var n=parseInt(String(x.vacancies||'').replace(/\D/g,''),10)||0;if(n)s+=Math.min(30,Math.log10(n+1)*9);s+=Math.max(0,30-(Date.now()-new Date(x.posted))/36e5/12);if(/admit card|result/i.test(x.title))s+=8;var l=left(x);if(l!==null&&l>=0&&l<=10)s+=10;return s}
 function trending(n){var a=everything().filter(function(x){return Date.now()-new Date(x.posted)<60*864e5});if(a.length<n)a=everything();return a.map(function(x){return{x:x,s:pop(x)}}).sort(function(a,b){return b.s-a.s}).slice(0,n).map(function(o){return o.x})}
 var GEN=/^(click( here| below)?|here|link|download( link| here)?|view|open|visit|get|check|go|official( website| site)?|website|home( page)?|direct link|apply( here| now)?|login( here)?)$/i,AGG=/sarkariresults?\.|rojgar|freejob|generatepress|wordpress|gravatar/i;
-function linkSet(x){var raw=[],su={};(x.links||[]).forEach(function(l){var h=l&&(l.host||hostOf(l.url));if(!l||!l.url||!/^https?:\/\//i.test(l.url)||JUNK.test((l.label||'')+' '+(l.text||''))||BADH.test(h)||/generatepress|wordpress|gravatar/i.test(h))return;var tx=String(l.label||l.text||'').replace(/\s+/g,' ').trim(),key=l.url+'|'+tx.toLowerCase();if(su[key])return;su[key]=1;var k=LB[l.kind]?l.kind:'site',g=GEN.test(tx.replace(/[^a-z ]/gi,'').trim())||tx.length<3;raw.push({k:k,name:g?(k==='site'?nm(l.url):LB[k]):tx,host:h,url:l.url,off:l.official})});
+function linkSet(x){var raw=[],su={};(x.links||[]).forEach(function(l){var h=l&&(l.host||hostOf(l.url));if(!l||!l.url||!/^https?:\/\//i.test(l.url)||JUNK.test((l.label||'')+' '+(l.text||''))||BADH.test(h)||/generatepress|wordpress|gravatar/i.test(h))return;var tx=String(l.label||l.text||'').replace(/\s+/g,' ').trim(),key=l.url+'|'+tx.toLowerCase();if(su[key])return;su[key]=1;var k=LB[l.kind]?l.kind:'site',g=GEN.test(tx.replace(/[^a-z ]/gi,'').trim())||tx.length<3;if(AGG.test(h)&&k!=='notice')return;raw.push({k:k,name:g?(k==='site'?nm(l.url):LB[k]):tx,host:h,url:l.url,off:l.official})});
   var no=raw.filter(function(r){return r.k==='site'&&r.off&&!r.name}).length;raw.forEach(function(r){if(r.k==='site'&&!r.name)r.name=r.off?(no>1?LB.site+' – '+r.host:LB.site):'Link – '+r.host});return raw}
 var SD=/\b\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}\b|\b\d{1,2}(?:st|nd|rd|th)?[\s\-.,]*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s\-.,]+\d{1,2}(?:st|nd|rd|th)?[\s,.\-]*\d{4}\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,.\-]+\d{4}\b/i,DL=/date|begin|start|last|closing|deadline|exam|admit|hall ticket|result|correction|payment|schedule|release|declared|interview|verification|upload|window|opening|merit|answer key|objection/i,ND=/\b(post|posts|vacanc\w*|total|name|age|qualif\w*|salary|pay scale|eligib\w*|category|gen|general|obc|ews|sc|st|female|pwd|fee)\b/i,BADR=/calculat|\btools?\b/i;
 function sane(x){var cl=function(a){return(a||[]).filter(function(r){return r&&r.label&&r.value&&!BADR.test(r.label)&&!/^\s*click( here)?\s*$/i.test(r.value)})};
@@ -673,7 +709,7 @@ function dateCard(x){var s=std(x),core=CORE[x._t]||['start','last','exam','resul
   s.rest.forEach(function(r){h+='<div class="row '+state(r.value)+'"><span><i class="dt"></i>'+esc(r.label)+'</span><b>'+esc(r.value)+'</b></div>'});return h}
 function feeCard(x){var m={},rest=[];(x.fee||[]).forEach(function(r){if(/date|last|window|mode/i.test(r.label))return;var hit=0;CATF.forEach(function(c){if(c[1].test(r.label)){hit=1;if(!m[c[0]])m[c[0]]=r.value}});if(!hit)rest.push(r)});
   var rows=CATF.filter(function(c){return m[c[0]]}).map(function(c){return[c[0],m[c[0]]]}),h='';
-  if(rows.length)h+=tbl(['Category','Fee'],rows);
+  if(rows.length)h+='<div class="fcg">'+rows.map(function(r){return'<div class="fcc"><small>'+esc(r[0])+'</small><b>'+esc(r[1])+'</b></div>'}).join('')+'</div>';
   if(rest.length)h+='<div style="margin-top:'+(rows.length?8:0)+'px">'+rest.map(function(r){return'<div class="row"><span>'+esc(r.label)+'</span><b>'+esc(r.value)+'</b></div>'}).join('')+'</div>';
   if(x.paymode)h+='<div class="nt">Payment mode: '+esc(x.paymode)+'</div>';return h}
 function num(s){var m=String(s||'').match(/\d{2}/);return m?m[0]:''}
@@ -710,26 +746,35 @@ function open(id){
   var S=function(i,lb,ic,b){SC.push([i,lb]);return'<section class="sec" id="'+i+'"><h3>'+I(ic)+lb+'</h3>'+b+'</section>'};
   var h='<div class="dh"><nav class="dn" aria-label="Main">'+nav.map(function(n){return'<button data-go="'+n[0]+'" data-sl="'+n[2]+'"><span class="f">'+n[1]+'</span></button>'}).join('')+'</nav><button class="btn" id="cl" aria-label="Close">'+I('x')+'<span class="ct">Close</span></button></div><article class="dp">';
   h+='<div class="bc"><button data-go="all">Home</button> › <button data-go="'+t+'">'+TN[t]+'</button> › <span>'+esc(org)+'</span> › <span>'+esc(x.title.slice(0,60))+'</span></div>';
-  h+='<h1>'+esc(x.title)+'</h1><div class="meta">Post Date & Time: '+new Date(x.posted).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})+' · Last Updated: '+new Date(x.updated||x.posted).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})+'</div>';
+  h+='<h1>'+esc(x.title)+'</h1><div class="meta pdt">Post Date & Time: '+new Date(x.posted).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})+' · Last Updated: '+new Date(x.updated||x.posted).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})+'</div>';
   h+='<div class="stat"><span class="stag'+(/Closed/.test(ST)?' off':'')+'">'+I('clock')+ST+'</span>'+(jb&&pt&&lf!==null&&lf>=0?'<span class="cdw">Closes in <b id="cd">…</b></span>':'')+'</div>';
   var ad=(E.filter(function(e){return/advt|advertisement|notification no|notice no/i.test(e.label)})[0]||{}).value;
   var sh=x.short||('Recruiting body: '+org+'. '+(ad?'Advertisement No: '+ad+'. ':'')+(x.vacancies?'Total vacancies: '+x.vacancies+'. ':'')+(jb?'Application mode: Online.':''));
   h+='<p class="si">'+esc(sh)+'</p><div class="qj" id="qj"></div>';
-  /* dates */
-  var dr='<div class="row"><span><i class="dt"></i>Posted On</span><b>'+dt(x.posted)+'</b></div>';
-  KD.forEach(function(k){if(sd[k[0]])dr+='<div class="row '+state(sd[k[0]])+'"><span><i class="dt"></i>'+k[1]+'</span><b>'+esc(sd[k[0]])+'</b></div>'});
-  s0.rest.forEach(function(r){dr+='<div class="row '+state(r.value)+'"><span><i class="dt"></i>'+esc(r.label)+'</span><b>'+esc(r.value)+'</b></div>'});
-  if(!(x.dates&&x.dates.length))String(x.short||'').replace(/(last date|closing date|exam date|result date)[^0-9]{0,18}(\d{1,2}[\s\/\-.][A-Za-z0-9]+[\s\/\-.]\d{4})/ig,function(m,a,b){dr+='<div class="row"><span><i class="dt"></i>'+esc(a.charAt(0).toUpperCase()+a.slice(1))+'</span><b>'+esc(b)+'</b></div>';return m});
-  var fc=feeCard(x);if(x.paymode)fc+='<p class="nt">Payment: '+esc(x.paymode)+'</p>';
-  var dg=S('d-dates','Important Dates','cal',dr)+(fc?S('d-fee','Application Fee (Category-wise)','wallet',fc):'');
+  /* dates: only exam related */
+  var dr='',dtl=function(lb,v,c){return'<div class="dtl '+(c||state(v))+'"><small>'+esc(lb)+'</small><b>'+esc(v)+'</b></div>'};
+  KD.forEach(function(k){if(sd[k[0]])dr+=dtl(k[1],sd[k[0]])});
+  s0.rest.forEach(function(r){if(!/posted|updated|published|added|created/i.test(r.label))dr+=dtl(r.label,r.value)});
+  (CORE[t]||[]).forEach(function(c){if(!sd[c]){var kk=KD.filter(function(k){return k[0]===c})[0];if(kk)dr+=dtl(kk[1],'To be announced','na')}});
+  var fc=feeCard(x);if(!fc&&jb)fc='<p class="nt">Application fee: as per the official notification.</p>';
+  var dg=S('d-dates','Important Dates (Exam Related)','cal',dr?'<div class="dtg">'+dr+'</div>':'<p>Dates will be updated after the official notification.</p>')+(fc?S('d-fee','Application Fee (Category-wise)','wallet',fc):'');
   h+=dg;
   /* age */
   var cm=/(?:as on|cut.?off date)[^0-9]{0,14}(\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4})/i.exec([x.age||''].concat(E.map(function(e){return e.label+' '+e.value})).concat([x.short||'']).join(' | ')),cut=cm?pd(cm[1]):null;if(!cut||isNaN(cut))cut=null;var c0=cut||new Date(),mn=parseInt(ag[0]),mx=parseInt(ag[1]),hasA=ag[0]||ag[1];
-  if(hasA||x.age||x.relax||jb){var ar=[];if(cut)ar.push(['Age Calculation Cutoff Date',cut.toLocaleDateString('en-IN',{dateStyle:'long'})]);if(ag[0])ar.push(['Minimum Age',ag[0]+' Years']);if(ag[1])ar.push(['Maximum Age',ag[1]+' Years']);if(!hasA&&x.age)ar.push(['Age Limit',String(x.age).slice(0,80)]);if(x.relax)ar.push(['Age Relaxation',x.relax]);if(!ar.length)ar.push(['Age Limit','As per the official notification']);
-    h+=S('d-age','Age Limit (Category-wise) & Age Calculator','user',ageTbl(x)+kv(ar)+(jb||hasA?'<div class="calc"><label for="dob">Date of Birth (DOB)</label><div class="cr"><input type="date" id="dob" max="'+new Date().toISOString().slice(0,10)+'"><button class="btn p" id="agb">Calculate Age</button></div><div id="agr" class="agr" aria-live="polite"></div></div>':''))}
+  if(hasA||x.age||x.relax||jb){
+    var ab='<div class="agh"><div class="ags"><div class="agm"><small>Minimum Age</small><b>'+(ag[0]?ag[0]+' Years':'-')+'</b></div><div class="agm"><small>Maximum Age</small><b>'+(ag[1]?ag[1]+' Years':'-')+'</b></div></div>'+(jb||hasA?'<button class="btn p agt" id="agt" type="button">'+I('user')+'<span>Age Calculate</span></button>':'')+'</div>';
+    ab+=ageTbl(x);
+    if(!hasA)ab+='<p class="nt">'+esc(x.age?String(x.age).slice(0,160):'Age limit: as per the official notification.')+'</p>';
+    if(cut)ab+='<div class="row"><span>Age calculated as on</span><b>'+cut.toLocaleDateString('en-IN',{dateStyle:'long'})+'</b></div>';
+    if(x.relax)ab+='<p class="nt">Age relaxation: '+esc(String(x.relax).slice(0,220))+'</p>';
+    if(jb||hasA)ab+='<div class="calc" id="calc" hidden><label for="dob">Date of Birth (DOB)</label><div class="cr"><input type="date" id="dob" max="'+new Date().toISOString().slice(0,10)+'"><button class="btn p" id="agb">Calculate Age</button></div><div id="agr" class="agr" aria-live="polite"></div></div>';
+    h+=S('d-age','Age Limit (Category-wise)','user',ab)}
   /* vacancy */
-  var va=(x.vacancies?'<p class="big">Total Posts: <b>'+esc(x.vacancies)+'</b></p>':'')+(x.posts&&x.posts.length?'<h4>Post-Wise Vacancy, Age &amp; Qualification</h4>'+tbl(['Post Name','Total Posts','Age Limit','Educational Qualification & Eligibility'],x.posts.map(function(p){var a=pAge(p,x);return[p.post,p.total||'-',((a[0]||'-')+' - '+(a[1]||'-')),String(p.elig||x.qualification||'').replace(/(\d{2}\s*(?:to|-|–)\s*\d{2}\s*(?:years?|yrs?)?)/ig,'').trim()||'-']}),[1,2]):(x.qualification?'<h4>Educational Qualification</h4><p>'+esc(x.qualification)+'</p>':''));
-  if(va)h+=S('d-vac','Total Posts & Post Names','users',va);if(x.catvac&&x.catvac.h&&x.catvac.r&&x.catvac.r.length)h+=S('d-cat','Category-wise Vacancy (Post Wise)','users',tbl(x.catvac.h,x.catvac.r));
+  var va=x.vacancies?'<div class="tp"><small>Total Posts</small><b>'+esc(x.vacancies)+'</b></div>':'',AGX=/(\d{2}\s*(?:to|-|–)\s*\d{2}\s*(?:years?|yrs?)?)/ig;
+  if(x.posts&&x.posts.length)va+='<h4>Post Name &amp; Number of Posts</h4><div class="pcg">'+x.posts.map(function(p){var a=pAge(p,x),q=String(p.elig||x.qualification||'').replace(AGX,'').trim();return'<div class="pc"><div class="ph"><b>'+esc(p.post)+'</b><span>'+esc(p.total||'-')+' Posts</span></div><div class="pr"><small>Age Limit</small>'+((a[0]==='-'&&a[1]==='-')?'As per notification':esc(a[0]+' – '+a[1]+' years'))+'</div>'+(q?'<div class="pr"><small>Qualification</small>'+esc(q)+'</div>':'')+'</div>'}).join('')+'</div>';
+  else if(x.qualification)va+='<h4>Educational Qualification</h4><p>'+esc(x.qualification)+'</p>';
+  if(va)h+=S('d-vac','Total Posts &amp; Post Names','users',va);
+  if(x.catvac&&x.catvac.h&&x.catvac.r&&x.catvac.r.length)h+=S('d-cat','Category-wise Vacancy','users',tbl(x.catvac.h,x.catvac.r));
   var x1=function(re){var r=E.filter(function(e){return re.test(e.label)})[0];return r?String(r.value):''},pet=[['Height (cm)',x1(/height/)],['Chest (cm)',x1(/chest/)],['Running / Race',x1(/race|running|\brun\b/)],['Long Jump',x1(/long jump/)],['High Jump',x1(/high jump/)]].filter(function(r){return r[1]});
   if(pet.length)xtra+=S('d-pet','Physical Eligibility (PET / PST)','shield',tbl(['Test','Standard (as per notification)'],pet));
   /* selection */
@@ -746,10 +791,12 @@ function open(id){
   if(x.instr&&x.instr.length)xtra+=S('d-ins','Important Instructions','alert',ul(x.instr));
   var used=/advt|advertisement|notification no|notice no|height|chest|race|running|\brun\b|long jump|high jump|location|posting|place/i,ex2=E.filter(function(e){return e&&e.label&&e.value&&!used.test(e.label)});if(ex2.length)xtra+=S('d-more','More Details','info',rows(ex2));
   /* links: only what exists */
-  var lt=L.map(function(l){return'<tr><td>'+esc(l.name)+'</td><td class="c"><a class="lb" href="'+esc(l.url)+'" target="_blank" rel="noopener nofollow">Click Here'+(l.off?' ✓':'')+'</a></td></tr>'}).join('');
-  var lk=lt?'<div class="tw"><table class="tbl lt"><thead><tr><th>Link Description</th><th>Direct Link</th></tr></thead><tbody>'+lt+'</tbody></table></div>':'<p>No direct link is available yet. New links appear here automatically as soon as they are published.</p>';
+  var LO=['apply','pay','login','correction','status','city','admit','key','result','cutoff','notice','syllabus','site'],
+  tlab=function(l){var n=l.name,k=l.k;if(k!=='notice'&&/notice/i.test(n))return(k==='key'?'Answer Key':(k==='city'||k==='admit')?'Exam City / Admit Card':k==='result'?'Result':'Exam')+' Notice Link';if(k==='site'){if(/certificate/i.test(n))return'Certificate Download Link';if(/website|portal|official/i.test(n)||l.off)return'Official Website Link';return'Exam Related Link'}return LB[k]};
+  var lt=L.map(function(l,i){return{l:l,i:i,o:LO.indexOf(l.k)}}).sort(function(p,q){return p.o-q.o||p.i-q.i}).map(function(o){var l=o.l,tl=tlab(l),same=tl.toLowerCase()===String(l.name).toLowerCase();return'<div class="lkr"><div class="lkt"><span class="lkk">'+esc(tl)+'</span>'+(same?'':'<b>'+esc(l.name)+'</b>')+'</div><a class="lb" href="'+esc(l.url)+'" target="_blank" rel="noopener nofollow">Click Here'+(l.off?' ✓':'')+'</a></div>'}).join('');
+  var lk=lt?'<div class="lkl">'+lt+'</div>':'<p>No direct link is available yet. New links appear here automatically as soon as they are published.</p>';
   var srcn='<p class="srcn">'+(x.sources&&x.sources.length?x.sources:[x.source]).filter(function(q){return q&&q.name}).map(function(q){return q.url&&q.url!=='#'?'<a href="'+esc(q.url)+'" target="_blank" rel="noopener nofollow">'+esc(q.name)+'</a>':esc(q.name)}).join(', ')+'</p>';
-  if(jb)lk+='<p class="nt">Resize photo / signature and PDF tools: <a href="'+TOOL+'" target="_blank" rel="noopener">PDFly Tools</a></p>';lk+=srcn;h+=S('d-links','Important Links','link',lk);h+=xtra;
+  if(jb)lk+='<p class="nt">Resize photo / signature and PDF tools: <a href="'+TOOL+'" target="_blank" rel="noopener">PDFly Tools</a></p>';h+=S('d-links','Important Links (Exam Related)','link',lk);h+=xtra;
   var of=L.filter(function(l){return l.off})[0]||L.filter(function(l){return l.k==='site'})[0];
   var fq=[];if(lv)fq.push(['What is the last date to apply for '+x.title+'?',lv]);if(x.vacancies)fq.push(['How many posts are there?','Total '+x.vacancies+' posts.']);if(hasA)fq.push(['What is the age limit?','Minimum '+(ag[0]||'-')+' years, maximum '+(ag[1]||'-')+' years, relaxation as per rules.']);if(x.qualification)fq.push(['What is the educational qualification required?',x.qualification]);if(x.selection)fq.push(['What is the selection process?',x.selection]);if(of)fq.push(['What is the official website?',of.host]);
   if(fq.length>1)h+=S('d-faq','Frequently Asked Questions','info',fq.map(function(q){return'<details class="fq"><summary>'+esc(q[0])+'</summary><p>'+esc(q[1])+'</p></details>'}).join(''));
@@ -765,37 +812,4 @@ function open(id){
   var url=location.protocol.indexOf('http')===0?location.origin+location.pathname+'#post-'+id:'',g=[{'@type':'BreadcrumbList',itemListElement:[['Home',1],[TN[t],2],[org,3],[x.title,4]].map(function(b){return{'@type':'ListItem',position:b[1],name:b[0]}})},{'@type':'Article',headline:x.title,datePublished:x.posted,dateModified:x.updated||x.posted}];
   if(url)g[1].mainEntityOfPage=url;if(fq.length>1)g.push({'@type':'FAQPage',mainEntity:fq.map(function(q){return{'@type':'Question',name:q[0],acceptedAnswer:{'@type':'Answer',text:q[1]}}})});
   $('ld').textContent=JSON.stringify({'@context':'https://schema.org','@graph':g});
-  clearInterval(CDT);var cdE=$('cd');if(cdE){var tg=new Date(pt.getFullYear(),pt.getMonth(),pt.getDate(),23,59,59),tk=function(){var d=tg-new Date();if(d<=0){cdE.textContent='Closed';clearInterval(CDT);return}var p=function(n){return('0'+n).slice(-2)};cdE.textContent=Math.floor(d/864e5)+'d '+p(Math.floor(d/36e5)%24)+'h '+p(Math.floor(d/6e4)%60)+'m '+p(Math.floor(d/1e3)%60)+'s'};tk();CDT=setInterval(tk,1000)}
-  if($('agb'))$('agb').onclick=function(){var v=$('dob').value;if(!v){$('agr').textContent='Select your date of birth first.';return}var b=new Date(v),c=c0,y=c.getFullYear()-b.getFullYear(),m=c.getMonth()-b.getMonth(),d=c.getDate()-b.getDate();if(d<0){m--;d+=new Date(c.getFullYear(),c.getMonth(),0).getDate()}if(m<0){y--;m+=12}if(y<0){$('agr').textContent='Date of birth is after the cutoff date.';return}var ok=(!mn||y>=mn)&&(!mx||y<mx||(y===mx&&m===0&&d===0));$('agr').innerHTML='Age on '+c.toLocaleDateString('en-IN',{dateStyle:'medium'})+(cut?'':' (today)')+': <b>'+y+' Years, '+m+' Months, '+d+' Days</b>'+(mn||mx?'<span class="'+(ok?'ok':'no')+'">'+(ok?'Eligible':'Not Eligible')+'</span>':'')+'<small>For General category. Age relaxation applies separately.</small>'};
-  $('cp').onclick=function(){var l=location.href;(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(function(){$('cp').lastChild.textContent='Copied!'}).catch(function(){window.prompt('Copy this link:',l)})};
-  $('pr').onclick=function(){window.print()};
-  if($('shr'))$('shr').onclick=function(){navigator.share({title:x.title,text:x.title,url:location.href}).catch(function(){})};
-}
-function close(){clearInterval(CDT);var o=$('ov');if(o.classList.contains('full')){o.classList.remove('full');if(/^#post-/.test(location.hash)){try{history.replaceState(null,'','#'+tab);seo()}catch(e){}}}o.classList.remove('on');document.body.classList.remove('lock')}
-function toggle(id){if(saved[id])delete saved[id];else saved[id]=1;try{localStorage.setItem('sh_saved',JSON.stringify(saved))}catch(e){}draw();var b=$('bk2');if(b)b.innerHTML=I('star',saved[id]?'f':'')+(saved[id]?'Saved':'Save')}
-function go(t){if(VIEWS.indexOf(t)<0)return;tab=t;cat=0;shown=PAGE;$('stp').hidden=true;$('eq').value='';if(t!=='all')$('q').value='';close();draw();window.scrollTo(0,0)}
-document.addEventListener('click',function(e){
-  var bk=e.target.closest('[data-bk]'),t=e.target.closest('[data-t]'),c=e.target.closest('.chip'),gt=e.target.closest('[data-go]'),ct=e.target.closest('[data-cat]'),i=e.target.closest('[data-id]');
-  var jb=e.target.closest('[data-j]');if(jb){var el=document.getElementById(jb.dataset.j);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
-  var sb=e.target.closest('[data-s]');if(sb){sidx=+sb.dataset.s;shown=PAGE;$('stp').hidden=true;draw();return}
-  if(e.target.closest('#stb')){var p=$('stp');p.hidden=!p.hidden;$('stb').setAttribute('aria-expanded',String(!p.hidden));return}
-  var pb=e.target.closest('[data-pg]');if(pb){e.preventDefault();page(pb.dataset.pg);return}
-  var xb=e.target.closest('[data-ex]');if(xb){go('all');$('q').value=xb.dataset.ex;draw();return}
-  if(bk)toggle(bk.dataset.bk);else if(t)location.hash=t.dataset.t;else if(gt){close();location.hash=gt.dataset.go}else if(ct){tab='jobs';cat=+ct.dataset.cat;shown=PAGE;$('q').value='';draw();window.scrollTo(0,0)}else if(c){cat=+c.dataset.c;shown=PAGE;draw()}else if(i)open(i.dataset.id);else if(e.target===$('ov'))close()});
-var PEND=(/^#post-(.+)/.exec(location.hash)||[])[1]||null;
-window.addEventListener('popstate',function(){var m=/^#post-(.+)/.exec(location.hash);if(m)open(decodeURIComponent(m[1]));else close()});
-window.addEventListener('hashchange',function(){go((location.hash||'#jobs').slice(1))});
-$('eq').addEventListener('input',exDraw);
-$('more').onclick=function(){shown+=PAGE;draw()};$('so').addEventListener('change',function(){shown=PAGE;draw()});
-$('q').addEventListener('input',function(){shown=PAGE;draw()});
-function theme(d){document.documentElement.dataset.th=d;var b=$('th');b.classList.toggle('on',d==='dark');b.setAttribute('aria-checked',String(d==='dark'));try{localStorage.setItem('sh_th',d)}catch(e){}}
-$('th').onclick=function(){theme(document.documentElement.dataset.th==='dark'?'light':'dark')};
-var qs=/[?&]q=([^&#]*)/.exec(location.search);if(qs){try{$('q').value=decodeURIComponent(qs[1].replace(/\+/g,' '))}catch(e){}}
-var th0='light';try{th0=localStorage.getItem('sh_th')||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}theme(th0);
-document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
-document.addEventListener('visibilitychange',function(){if(!document.hidden)loadAll()});
-$('yr').textContent=new Date().getFullYear();setInterval(loadAll,3*6e4);draw();loadAll();
-})();
-</script>
-</body>
-</html>
+  clearInterv
