@@ -395,6 +395,30 @@ svg{shape-rendering:geometricPrecision}
 .lkt b{font-size:.76rem;color:var(--mu);font-weight:600;overflow-wrap:anywhere}.lkr .lb{flex:none;white-space:nowrap;margin:0}
 @media(min-width:800px){.lkl{grid-template-columns:1fr 1fr}}
 @media(max-width:480px){.dp .sec{padding:12px}.lkk{font-size:.8rem}}
+
+/* v10 age row, posts, link groups */
+.agh{display:grid!important;grid-template-columns:1fr 1fr auto;gap:8px;align-items:stretch;margin-bottom:10px}
+.agh .agm{min-width:0}
+.agh .agt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:12px;background:var(--br);color:#fff;font-weight:800;font-size:.64rem;line-height:1.15;padding:6px 9px!important;cursor:pointer;text-align:center;max-width:78px}
+.agh .agt .i{width:1.25em;height:1.25em}
+.agh .agt:hover{filter:brightness(1.08)}
+.pgh{margin:14px 0 8px!important;color:var(--tx)!important;font-size:.86rem!important}
+.pcc{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.pcc i,.pag i{font-style:normal;display:inline-flex;flex-direction:column;align-items:center;min-width:54px;padding:4px 9px;border-radius:10px;background:var(--sf);border:1px solid var(--bd);font-size:.66rem;font-weight:700;color:var(--mu);line-height:1.2}
+.pcc i b,.pag i b{font-size:.86rem;color:var(--tx)}
+.pag{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:5px}
+.pag i{flex-direction:row;justify-content:space-between;gap:8px;padding:6px 10px}
+.pag i b{color:var(--acc)}
+.lkw{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:800px){.lkw{grid-template-columns:1fr 1fr}}
+.lkg{border:1px solid var(--bd);border-top:4px solid var(--gc,var(--br));border-radius:14px;background:var(--sf);overflow:hidden}
+.lkgh{display:flex;align-items:center;gap:8px;padding:10px 12px;font-weight:800;font-size:.86rem;color:var(--gc,var(--br));border-bottom:1px solid var(--bd)}
+.lkgh em{margin-left:auto;font-style:normal;background:var(--gc,var(--br));color:#fff;border-radius:99px;padding:1px 9px;font-size:.7rem}
+.lkg .lkr{border:0;border-bottom:1px solid var(--bd);border-radius:0;background:none}
+.lkg .lkr:last-child{border-bottom:0}
+.lkg .lkk{color:var(--tx)}
+.lkg .lb{background:var(--gc,var(--br))!important;color:#fff!important}
+@media(max-width:380px){.agh .agt{max-width:68px;font-size:.6rem}}
 </style>
 <script>
 /* Sarkari Hub v7 add-on. Load in <head> BEFORE the main script: v7.js */
@@ -657,11 +681,11 @@ function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){
 function pop(x){var s=0;if(HOT.test(x.title)||/\bib\b|isro|drdo|acio|uppsc|bpsc|rbi|india post|\bgds\b/i.test(x.title))s+=40;var n=parseInt(String(x.vacancies||'').replace(/\D/g,''),10)||0;if(n)s+=Math.min(30,Math.log10(n+1)*9);s+=Math.max(0,30-(Date.now()-new Date(x.posted))/36e5/12);if(/admit card|result/i.test(x.title))s+=8;var l=left(x);if(l!==null&&l>=0&&l<=10)s+=10;return s}
 function trending(n){var a=everything().filter(function(x){return Date.now()-new Date(x.posted)<60*864e5});if(a.length<n)a=everything();return a.map(function(x){return{x:x,s:pop(x)}}).sort(function(a,b){return b.s-a.s}).slice(0,n).map(function(o){return o.x})}
 var GEN=/^(click( here| below)?|here|link|download( link| here)?|view|open|visit|get|check|go|official( website| site)?|website|home( page)?|direct link|apply( here| now)?|login( here)?)$/i,AGG=/sarkariresults?\.|rojgar|freejob|generatepress|wordpress|gravatar/i;
-function linkSet(x){var raw=[],su={};(x.links||[]).forEach(function(l){var h=l&&(l.host||hostOf(l.url));if(!l||!l.url||!/^https?:\/\//i.test(l.url)||JUNK.test((l.label||'')+' '+(l.text||''))||BADH.test(h)||/generatepress|wordpress|gravatar/i.test(h))return;var tx=String(l.label||l.text||'').replace(/\s+/g,' ').trim(),key=l.url+'|'+tx.toLowerCase();if(su[key])return;su[key]=1;var k=LB[l.kind]?l.kind:'site',g=GEN.test(tx.replace(/[^a-z ]/gi,'').trim())||tx.length<3;if(AGG.test(h)&&k!=='notice')return;raw.push({k:k,name:g?(k==='site'?nm(l.url):LB[k]):tx,host:h,url:l.url,off:l.official})});
+function linkSet(x){var raw=[],su={},SH={};[x.source].concat(x.sources||[]).forEach(function(q){if(q&&q.url&&q.url!=='#'){var hh=hostOf(q.url);if(hh)SH[hh]=1}});(x.links||[]).forEach(function(l){var h=l&&(l.host||hostOf(l.url));if(!l||!l.url||!/^https?:\/\//i.test(l.url)||JUNK.test((l.label||'')+' '+(l.text||''))||BADH.test(h)||/generatepress|wordpress|gravatar/i.test(h)||(SH[h]&&!/\.pdf(\?|#|$)/i.test(l.url)))return;var tx=String(l.label||l.text||'').replace(/\s+/g,' ').trim(),key=l.url+'|'+tx.toLowerCase();if(su[key])return;su[key]=1;var k=LB[l.kind]?l.kind:'site',g=GEN.test(tx.replace(/[^a-z ]/gi,'').trim())||tx.length<3;if(AGG.test(h)&&k!=='notice')return;raw.push({k:k,name:g?(k==='site'?nm(l.url):LB[k]):tx,host:h,url:l.url,off:l.official})});
   var no=raw.filter(function(r){return r.k==='site'&&r.off&&!r.name}).length;raw.forEach(function(r){if(r.k==='site'&&!r.name)r.name=r.off?(no>1?LB.site+' – '+r.host:LB.site):'Link – '+r.host});return raw}
-var SD=/\b\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}\b|\b\d{1,2}(?:st|nd|rd|th)?[\s\-.,]*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s\-.,]+\d{1,2}(?:st|nd|rd|th)?[\s,.\-]*\d{4}\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,.\-]+\d{4}\b/i,DL=/date|begin|start|last|closing|deadline|exam|admit|hall ticket|result|correction|payment|schedule|release|declared|interview|verification|upload|window|opening|merit|answer key|objection/i,ND=/\b(post|posts|vacanc\w*|total|name|age|qualif\w*|salary|pay scale|eligib\w*|category|gen|general|obc|ews|sc|st|female|pwd|fee)\b/i,BADR=/calculat|\btools?\b/i;
+var SD=/\b\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}\b|\b\d{1,2}(?:st|nd|rd|th)?[\s\-.,]*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s\-.,]+\d{1,2}(?:st|nd|rd|th)?[\s,.\-]*\d{4}\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,.\-]+\d{4}\b/i,DL=/date|begin|start|last|closing|deadline|exam|admit|hall ticket|result|correction|payment|schedule|release|declared|interview|verification|upload|window|opening|merit|answer key|objection/i,ND=/\b(post|posts|vacanc\w*|total|name|age|qualif\w*|salary|pay scale|eligib\w*|category|gen|general|obc|ews|sc|st|female|pwd|fee)\b/i,BADR=/calculat|\btools?\b/i,NOTEXAM=/post(ed)?[\s_-]*(date|time|on)|posted|updated|published|added|created|uploaded|modified|notification date|advt date|advertisement date|released on/i,EXAMREL=/exam|test|admit|hall ticket|result|answer|key|objection|correction|fee|payment|form|apply|application|registration|last|start|begin|open|clos|deadline|interview|verification|physical|document|merit|counsel|city|slip|schedule|cut ?off|mains|prelim|cbt|typing|skill|medical|upload|window|release|declar|dv\b/i;
 function sane(x){var cl=function(a){return(a||[]).filter(function(r){return r&&r.label&&r.value&&!BADR.test(r.label)&&!/^\s*click( here)?\s*$/i.test(r.value)})};
-  x.dates=cl(x.dates).filter(function(r){return SD.test(r.value)&&(DL.test(r.label)||!ND.test(r.label))});x.fee=cl(x.fee);x.extra=cl(x.extra);
+  x.dates=cl(x.dates).filter(function(r){return SD.test(r.value)&&!NOTEXAM.test(r.label)&&(DL.test(r.label)||!ND.test(r.label))});x.fee=cl(x.fee);x.extra=cl(x.extra);
   x.posts=(x.posts||[]).filter(function(p){return p&&p.post});
   if(!/\d/.test(x.age||'')||/click|calculat|tool/i.test(x.age))x.age='';if(/click here|calculat|tool/i.test(x.relax||''))x.relax='';return x}
 function nm(u){try{var p=decodeURIComponent(new URL(u).pathname).split('/').filter(Boolean).pop()||'';p=p.replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[-_+]+/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/\s+/g,' ').trim();return/[a-z]{4}/i.test(p)&&p.length<60?p.replace(/\b[a-z]/g,function(c){return c.toUpperCase()}):''}catch(e){return''}}
@@ -756,6 +780,27 @@ function eligCard(x){var a=xAge(x),mn=parseInt(a[0]),mx=parseInt(a[1]),hv=!isNaN
   if(x.qualification)h+='<h4>Educational Qualification</h4><p>'+esc(x.qualification)+'</p>';
   return h?h+'<p class="nt">Age is calculated as on the cut-off date given in the official notification. Always verify details there.</p>':''}
 function ageTbl(x){var a=xAge(x),mn=parseInt(a[0]),mx=parseInt(a[1]);if(isNaN(mn)&&isNaN(mx))return'';var rel={};String(x.relax||'').split(/[;,|\n]/).forEach(function(g){var y=g.match(/(\d+)\s*(?:years?|yrs?)/i);if(!y)return;CATF.forEach(function(c){if(c[1].test(g)&&rel[c[0]]==null)rel[c[0]]=+y[1]})});var rows=[['General / UR',isNaN(mn)?'-':mn+' years',isNaN(mx)?'-':mx+' years']];CATF.forEach(function(c){if(c[0]==='General / UR'||rel[c[0]]==null)return;rows.push([c[0],isNaN(mn)?'-':mn+' years',isNaN(mx)?'-':(mx+rel[c[0]])+' years'])});return tbl(['Category','Minimum Age','Maximum Age'],rows,[1,2])+'<div style="height:8px"></div>'}
+
+var CK=[['UR / General',/^(ur|gen|general|unreserved)$/i],['EWS',/^ews$/i],['OBC',/^(obc|bc|ebc|sebc)$/i],['SC',/^sc$/i],['ST',/^st$/i],['PwD / PH',/^(pwd|ph|pwbd|divyang)$/i],['Ex-Servicemen',/^ex/i]];
+function ckey(k){k=String(k||'').trim();for(var i=0;i<CK.length;i++)if(CK[i][1].test(k))return CK[i][0];return null}
+function pcats(p){var o={};
+  function put(k,v){var n=ckey(k);v=String(v==null?'':v).trim();if(!n||!/\d/.test(v)||o[n])return;o[n]=v}
+  var c=p.cat||p.cats||p.catvac||p.category||p.vac;
+  if(c&&typeof c==='object'&&!Array.isArray(c)){Object.keys(c).forEach(function(k){put(k,c[k])})}
+  else if(Array.isArray(c)){c.forEach(function(r){if(r&&typeof r==='object')put(r.name||r.label||r.cat||r.category,r.value!=null?r.value:(r.total!=null?r.total:r.posts))})}
+  else if(typeof c==='string'){var re=/\b(UR|GEN(?:ERAL)?|UNRESERVED|EWS|OBC|EBC|SEBC|BC|SC|ST|PWD|PH|PWBD|EX-?SERVICEMEN?)\b\s*[:=\-\u2013]?\s*(\d+)/gi,m;while((m=re.exec(c)))put(m[1].replace(/^ex.*/i,'ex'),m[2])}
+  ['ur','gen','general','ews','obc','ebc','sc','st','pwd','ph','pwbd'].forEach(function(k){if(p[k]!=null&&typeof p[k]!=='object')put(k,p[k])});
+  return CK.map(function(c2){return o[c2[0]]?[c2[0],o[c2[0]]]:null}).filter(Boolean)}
+function postCard(p,x){var a=pAge(p,x),AGX=/(\d{2}\s*(?:to|-|\u2013)\s*\d{2}\s*(?:years?|yrs?)?)/ig,q=String(p.elig||x.qualification||'').replace(AGX,'').trim(),cs=pcats(p),tot=String(p.total==null||p.total===''?'-':p.total);
+  return'<div class="pc"><div class="ph"><b>'+esc(p.post)+'</b><span>'+esc(tot)+(/post/i.test(tot)?'':' Posts')+'</span></div>'+
+  (cs.length?'<div class="pr"><small>Category-wise Posts</small><div class="pcc">'+cs.map(function(r){return'<i>'+esc(r[0])+'<b>'+esc(r[1])+'</b></i>'}).join('')+'</div></div>':'')+
+  '<div class="pr"><small>Age Limit</small><div class="pag"><i>Min<b>'+esc(a[0]==='-'?'-':a[0]+' yrs')+'</b></i><i>Max<b>'+esc(a[1]==='-'?'-':a[1]+' yrs')+'</b></i></div></div>'+
+  (q?'<div class="pr"><small>Qualification</small>'+esc(q)+'</div>':'')+'</div>'}
+function postsHtml(x){var G={},ord=[],h='';
+  x.posts.forEach(function(p){var g=String(p.group||p.dept||p.department||p.stream||'').trim();if(!G[g]){G[g]=[];ord.push(g)}G[g].push(p)});
+  h+='<h4>Post Name &amp; Number of Posts (Category-wise)</h4>';
+  ord.forEach(function(g){if(g)h+='<h4 class="pgh">'+esc(g)+'</h4>';h+='<div class="pcg">'+G[g].map(function(p){return postCard(p,x)}).join('')+'</div>'});
+  return h}
 function open(id){
   var x=everything().filter(function(i){return i.id===id})[0];if(!x)return;
   var xtra='',L=linkSet(x),s0=std(x),sd=s0.o,lv=sd.last||'',lf=left(x),ag=xAge(x),E=x.extra||[],t=x._t,org=x.org||x.source.name,pt=pd(lv),jb=(t==='jobs'||t==='admission');
@@ -772,7 +817,7 @@ function open(id){
   /* dates: only exam related */
   var dr='',dtl=function(lb,v,c){return'<div class="dtl '+(c||state(v))+'"><small>'+esc(lb)+'</small><b>'+esc(v)+'</b></div>'};
   KD.forEach(function(k){if(sd[k[0]])dr+=dtl(k[1],sd[k[0]])});
-  s0.rest.forEach(function(r){if(!/posted|updated|published|added|created/i.test(r.label))dr+=dtl(r.label,r.value)});
+  s0.rest.forEach(function(r){if(!NOTEXAM.test(r.label)&&EXAMREL.test(r.label))dr+=dtl(r.label,r.value)});
   (CORE[t]||[]).forEach(function(c){if(!sd[c]){var kk=KD.filter(function(k){return k[0]===c})[0];if(kk)dr+=dtl(kk[1],'To be announced','na')}});
   var fc=feeCard(x);if(!fc&&jb)fc='<p class="nt">Application fee: as per the official notification.</p>';
   var dg=S('d-dates','Important Dates (Exam Related)','cal',dr?'<div class="dtg">'+dr+'</div>':'<p>Dates will be updated after the official notification.</p>')+(fc?S('d-fee','Application Fee (Category-wise)','wallet',fc):'');
@@ -780,7 +825,7 @@ function open(id){
   /* age */
   var cm=/(?:as on|cut.?off date)[^0-9]{0,14}(\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4})/i.exec([x.age||''].concat(E.map(function(e){return e.label+' '+e.value})).concat([x.short||'']).join(' | ')),cut=cm?pd(cm[1]):null;if(!cut||isNaN(cut))cut=null;var c0=cut||new Date(),mn=parseInt(ag[0]),mx=parseInt(ag[1]),hasA=ag[0]||ag[1];
   if(hasA||x.age||x.relax||jb){
-    var ab='<div class="agh"><div class="ags"><div class="agm"><small>Minimum Age</small><b>'+(ag[0]?ag[0]+' Years':'-')+'</b></div><div class="agm"><small>Maximum Age</small><b>'+(ag[1]?ag[1]+' Years':'-')+'</b></div></div>'+(jb||hasA?'<button class="btn p agt" id="agt" type="button">'+I('user')+'<span>Age Calculate</span></button>':'')+'</div>';
+    var ab='<div class="agh"><div class="agm"><small>Minimum Age</small><b>'+(ag[0]?ag[0]+' Years':'-')+'</b></div><div class="agm"><small>Maximum Age</small><b>'+(ag[1]?ag[1]+' Years':'-')+'</b></div>'+(jb||hasA?'<button class="agt" id="agt" type="button" aria-expanded="false" title="Age Calculate">'+I('user')+'<span>Age Calculate</span></button>':'')+'</div>';
     ab+=ageTbl(x);
     if(!hasA)ab+='<p class="nt">'+esc(x.age?String(x.age).slice(0,160):'Age limit: as per the official notification.')+'</p>';
     if(cut)ab+='<div class="row"><span>Age calculated as on</span><b>'+cut.toLocaleDateString('en-IN',{dateStyle:'long'})+'</b></div>';
@@ -789,7 +834,7 @@ function open(id){
     h+=S('d-age','Age Limit (Category-wise)','user',ab)}
   /* vacancy */
   var va=x.vacancies?'<div class="tp"><small>Total Posts</small><b>'+esc(x.vacancies)+'</b></div>':'',AGX=/(\d{2}\s*(?:to|-|–)\s*\d{2}\s*(?:years?|yrs?)?)/ig;
-  if(x.posts&&x.posts.length)va+='<h4>Post Name &amp; Number of Posts</h4><div class="pcg">'+x.posts.map(function(p){var a=pAge(p,x),q=String(p.elig||x.qualification||'').replace(AGX,'').trim();return'<div class="pc"><div class="ph"><b>'+esc(p.post)+'</b><span>'+esc(p.total||'-')+' Posts</span></div><div class="pr"><small>Age Limit</small>'+((a[0]==='-'&&a[1]==='-')?'As per notification':esc(a[0]+' – '+a[1]+' years'))+'</div>'+(q?'<div class="pr"><small>Qualification</small>'+esc(q)+'</div>':'')+'</div>'}).join('')+'</div>';
+  if(x.posts&&x.posts.length)va+=postsHtml(x);
   else if(x.qualification)va+='<h4>Educational Qualification</h4><p>'+esc(x.qualification)+'</p>';
   if(va)h+=S('d-vac','Total Posts &amp; Post Names','users',va);
   if(x.catvac&&x.catvac.h&&x.catvac.r&&x.catvac.r.length)h+=S('d-cat','Category-wise Vacancy','users',tbl(x.catvac.h,x.catvac.r));
@@ -797,27 +842,4 @@ function open(id){
   if(pet.length)xtra+=S('d-pet','Physical Eligibility (PET / PST)','shield',tbl(['Test','Standard (as per notification)'],pet));
   /* selection */
   var stg=String(x.selection||'').split(/\s*(?:->|→|=>|›|;|\bthen\b|\n)\s*/i).filter(Boolean),loc=x1(/location|posting|place/),sp='';
-  if(x.selection)sp+=stg.length>1?'<ol class="flow">'+stg.map(function(s,i){return'<li><b>Stage '+(i+1)+':</b> '+esc(s)+'</li>'}).join('')+'</ol>':'<p>'+esc(x.selection)+'</p>';
-  if(x.pattern&&x.pattern.length)sp+='<h4>Exam Pattern</h4>'+ul(x.pattern);
-  if(x.salary)sp+='<h4>Pay Scale & Salary</h4><p>'+esc(x.salary)+'</p>';
-  if(loc)sp+='<h4>Job Location & Posting</h4><p>'+esc(loc)+'</p>';
-  if(sp)xtra+=S('d-sel','Selection Process, Exam Pattern & Salary','check',sp);
-  var dl=(x.docs&&x.docs.length)?x.docs:(jb?['Recent passport size photograph (JPG)','Scanned signature (JPG)','Valid photo ID proof – Aadhaar, Voter ID, PAN or Driving Licence','10th / 12th / graduation marksheets and certificates','Category & domicile certificates (if applicable)','Active email ID and mobile number']:null);
-  if(dl)h+=S('d-doc','Documents Required','layers',ul(dl));
-  var hw=(x.howto&&x.howto.length)?x.howto:(jb?['Read the official notification carefully and check your eligibility','Register or log in on the official portal','Fill in your personal, address and education details','Upload your photo, signature and documents','Review the preview and pay the fee','Download the final form as a PDF and keep a printout']:null);
-  if(hw)h+=S('d-how','Apply Process','compass',ul(hw,1));
-  if(x.instr&&x.instr.length)xtra+=S('d-ins','Important Instructions','alert',ul(x.instr));
-  var used=/advt|advertisement|notification no|notice no|height|chest|race|running|\brun\b|long jump|high jump|location|posting|place/i,ex2=E.filter(function(e){return e&&e.label&&e.value&&!used.test(e.label)});if(ex2.length)xtra+=S('d-more','More Details','info',rows(ex2));
-  /* links: only what exists */
-  var LO=['apply','pay','login','correction','status','city','admit','key','result','cutoff','notice','syllabus','site'],
-  tlab=function(l){var n=l.name,k=l.k;if(k!=='notice'&&/notice/i.test(n))return(k==='key'?'Answer Key':(k==='city'||k==='admit')?'Exam City / Admit Card':k==='result'?'Result':'Exam')+' Notice Link';if(k==='site'){if(/certificate/i.test(n))return'Certificate Download Link';if(/website|portal|official/i.test(n)||l.off)return'Official Website Link';return'Exam Related Link'}return LB[k]};
-  var lt=L.map(function(l,i){return{l:l,i:i,o:LO.indexOf(l.k)}}).sort(function(p,q){return p.o-q.o||p.i-q.i}).map(function(o){var l=o.l,tl=tlab(l),same=tl.toLowerCase()===String(l.name).toLowerCase();return'<div class="lkr"><div class="lkt"><span class="lkk">'+esc(tl)+'</span>'+(same?'':'<b>'+esc(l.name)+'</b>')+'</div><a class="lb" href="'+esc(l.url)+'" target="_blank" rel="noopener nofollow">Click Here'+(l.off?' ✓':'')+'</a></div>'}).join('');
-  var lk=lt?'<div class="lkl">'+lt+'</div>':'<p>No direct link is available yet. New links appear here automatically as soon as they are published.</p>';
-  var srcn='<p class="srcn">'+(x.sources&&x.sources.length?x.sources:[x.source]).filter(function(q){return q&&q.name}).map(function(q){return q.url&&q.url!=='#'?'<a href="'+esc(q.url)+'" target="_blank" rel="noopener nofollow">'+esc(q.name)+'</a>':esc(q.name)}).join(', ')+'</p>';
-  if(jb)lk+='<p class="nt">Resize photo / signature and PDF tools: <a href="'+TOOL+'" target="_blank" rel="noopener">PDFly Tools</a></p>';h+=S('d-links','Important Links (Exam Related)','link',lk);h+=xtra;
-  var of=L.filter(function(l){return l.off})[0]||L.filter(function(l){return l.k==='site'})[0];
-  var fq=[];if(lv)fq.push(['What is the last date to apply for '+x.title+'?',lv]);if(x.vacancies)fq.push(['How many posts are there?','Total '+x.vacancies+' posts.']);if(hasA)fq.push(['What is the age limit?','Minimum '+(ag[0]||'-')+' years, maximum '+(ag[1]||'-')+' years, relaxation as per rules.']);if(x.qualification)fq.push(['What is the educational qualification required?',x.qualification]);if(x.selection)fq.push(['What is the selection process?',x.selection]);if(of)fq.push(['What is the official website?',of.host]);
-  if(fq.length>1)h+=S('d-faq','Frequently Asked Questions','info',fq.map(function(q){return'<details class="fq"><summary>'+esc(q[0])+'</summary><p>'+esc(q[1])+'</p></details>'}).join(''));
-  var R=related(x).slice(0,6);if(R.length)h+=S('d-rel','Related Updates','link',R.map(function(y){return'<button class="li" data-id="'+esc(y.id)+'"><b>'+esc(y.title)+'</b><small>'+TN[y._t]+' · '+ago(y.posted)+'</small></button>'}).join(''));
-  h+='<div class="acts"><button class="btn" id="cp">'+I('link')+'<span>Copy Page Link</span></button>'+(navigator.share?'<button class="btn" id="shr">'+I('up')+'Share</button>':'')+'<button class="btn" id="pr">'+I('file')+'Print / Save as PDF</button><button class="btn" data-bk="'+esc(x.id)+'" id="bk2">'+I('star',saved[x.id]?'f':'')+(saved[x.id]?'Saved':'Save')+'</button></div>';
-  h+='<p class="disc"><b>Disclaimer:</b> The information here
+  if(x.selection)sp+=stg.length>1?'<ol class="flow">'+stg.map(function(s,i){return'<li><b>Stage '+(i+1)+':</b> '+esc(s)+'</li>'}).join('')+'</ol>':'<p>'+esc(x.se
