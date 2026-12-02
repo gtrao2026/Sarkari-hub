@@ -14,8 +14,8 @@ const SOURCES = process.env.SOURCES ? JSON.parse(process.env.SOURCES) : [
 ]; // add more: { name, feed } for RSS or { name, page, type } for an HTML listing page
 const OUT = process.env.OUT || 'data', MAXNEW = 80, KEEP = 300;
 const OFFICIAL = /\.(gov|nic|ac|edu)\.in|\.gov\.in|ibps\.in|\.org\.in/i;
-const BAD = /(^|\.)(t\.me|telegram\.(me|org)|wa\.me|whatsapp\.com|facebook\.com|fb\.com|instagram\.com|youtube\.com|youtu\.be|vimeo\.com|twitter\.com|x\.com|linkedin\.com|play\.google\.com|apps\.apple\.com|bit\.ly|tinyurl\.com|t\.co)$/i;
-const AGG = /sarkariresults?\.|rojgarresult|freejobalert/i, JUNKH = /generatepress|wordpress\.(org|com)|gravatar|wp\.com|schema\.org|sarkariexam|sarkarijobfind|adda247|testbook|jagranjosh|careers360|oliveboard|byjus|unacademy|studyiq|gktoday|naukri|blogspot|jobsarkari/i;
+const BAD = /(^|\.)(t\.me|telegram\.(me|org)|wa\.me|whatsapp\.com|facebook\.com|fb\.com|instagram\.com|youtube\.com|youtu\.be|vimeo\.com|twitter\.com|x\.com|linkedin\.com|play\.google\.com|apps\.apple\.com|bit\.ly|tinyurl\.com|t\.co|snapchat\.com|pinterest\.com|threads\.net|wa\.link)$/i;
+const AGG = /sarkariresults?\.|rojgarresult|freejobalert/i, JUNKH = /generatepress|wordpress\.(org|com)|gravatar|wp\.com|schema\.org/i;
 const H = { headers: { 'user-agent': 'Mozilla/5.0 (compatible; SarkariHubBot/1.0)' } };
 const ent = s => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#8211;|&ndash;|&#8212;/g, '-').replace(/&#8217;|&#8216;/g, "'").replace(/&#8377;/g, '₹').replace(/&#?\w+;/g, ' ');
 const strip = h => ent(h.replace(/<(script|style|nav|footer)[\s\S]*?<\/\1>/gi, ' ').replace(/<br\s*\/?>|<\/(p|div|li|tr|h\d|td|th)>/gi, '\n').replace(/<[^>]+>/g, ' ')).replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n+/g, '\n').trim();
@@ -48,22 +48,24 @@ export function extract(html, pageUrl) {
   const JK = /telegram|whatsapp|join (us|our)|follow|subscribe|youtube|channel|video|instagram|facebook|mobile app|download app|privacy|contact us|about us|disclaimer/i;
   const clean = x => x.replace(/click here|click below|\bhere\b/ig, ' ').replace(/^[\s:|\-–—>»•*]+|[\s:|\-–—>»•*]+$/g, '').replace(/\s+/g, ' ').trim();
   for (const m of html.matchAll(/<a\s[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
-    const url = m[1].trim(), text = strip(m[2]).slice(0, 80), h = host(url);
-    if (!/^https?:/i.test(url) || h === ph || BAD.test(h) || JUNKH.test(h) || seen.has(url)) continue;
+    const url = m[1].trim(), text = strip(m[2]).slice(0, 150), h = host(url);
+    const inRow = low.lastIndexOf('<tr', m.index) > low.lastIndexOf('</tr>', m.index); // same-site links kept only inside the post's own table rows
+    if (!/^https?:/i.test(url) || (h === ph && !inRow) || BAD.test(h) || JUNKH.test(h)) continue;
     // the wording the source site uses: the link text, or (for "Click Here") the label in the same row / line
     const at = m.index, st = Math.max(0, ...['<tr', '<li', '<p', '<div', '<br', '<h2', '<h3'].map(x => low.lastIndexOf(x, at)));
-    const before = clean(strip(html.slice(st, at))).slice(-80), after = clean(strip(html.slice(at + m[0].length, at + m[0].length + 160).split(/<\/(?:tr|li|p|div)>|<br/i)[0])).slice(0, 60);
-    const label = (GEN.test(clean(text)) || !clean(text) ? (before || after || text) : text).trim().slice(0, 80);
+    const before = clean(strip(html.slice(st, at))).slice(-150), after = clean(strip(html.slice(at + m[0].length, at + m[0].length + 160).split(/<\/(?:tr|li|p|div)>|<br/i)[0])).slice(0, 150);
+    const label = (GEN.test(clean(text)) || !clean(text) ? (before || after || text) : text).trim().slice(0, 150);
     const t = (label + ' ' + text).toLowerCase();
     const k = /city|intimation|slip/.test(t) ? 'city' : /answer key|response sheet|objection/.test(t) ? 'key' : /admit|hall ticket|call letter/.test(t) ? 'admit'
       : /cut ?off/.test(t) ? 'cutoff' : /result|score|merit/.test(t) ? 'result' : /correction|edit|modif/.test(t) ? 'correction' : /fee|payment|challan/.test(t) ? 'pay'
       : /status/.test(t) ? 'status' : /login|candidate/.test(t) ? 'login' : /apply|registration|register|online form/.test(t) ? 'apply'
       : /syllabus|pattern/.test(t) ? 'syllabus' : /notif|notice|advertis|advt|pdf|brochure|bulletin/.test(t) ? 'notice'
       : 'site'; // every other direct link is kept too, named by the source's own wording
-    if (!k || !label || JK.test(label) || (AGG.test(h) && k !== 'notice')) continue;
-    seen.add(url); links.push({ label, text, url, kind: k, official: OFFICIAL.test(h) && !AGG.test(h), c: 1 });
+    if (!k || !label || JK.test(label)) continue;
+    const key = url + '|' + label.toLowerCase(); if (seen.has(key)) continue; // same link under a different title is kept
+    seen.add(key); links.push({ label, text, url, kind: k, official: OFFICIAL.test(h) && !AGG.test(h), c: 1 });
   }
-  links.sort((a, b) => b.official - a.official);
+  // links stay in the same order and with the same titles as on the source page
   // post name / total post / category-wise vacancy tables go to their own sections
   const posts = [], TB = (html.match(/<table[\s\S]*?<\/table>/gi) || []).map(t => (t.match(/<tr[\s\S]*?<\/tr>/gi) || []).map(tr => (tr.match(/<t[dh][\s\S]*?<\/t[dh]>/gi) || []).map(c => strip(c).replace(/\s*\n\s*/g, ' ').trim())));
   let catvac = null;
@@ -79,7 +81,7 @@ export function extract(html, pageUrl) {
     qualification: first(/qualification|eligib|education/i), selection: first(/selection|mode of/i),
     dates: uniq(kv.filter(([k, v]) => isDate(k, v)).map(([k, v]) => ({ label: k, value: v.slice(0, 220) }))).slice(0, 30),
     fee: uniq(pick(/fee|general|obc|\bsc\b|\bst\b|ews|female|pwd|\bph\b/i, /₹|rs\.?|\d|nil|free/i)).slice(0, 12),
-    links: links.slice(0, 80), posts, catvac
+    links: links.slice(0, 200), posts, catvac
   };
 }
 
@@ -102,7 +104,7 @@ const uniqBy = (a, f) => { const s = new Set(); return a.filter(x => { const k =
 // New facts win, nothing already found is lost: links and dates only ever get added upward over time.
 function mergeEx(it, ex) {
   const before = JSON.stringify([it.links, it.dates, it.fee]);
-  it.links = uniqBy([...(ex.links || []), ...(it.links || []).filter(l => l.c || l.kind !== 'site')], l => l.url).slice(0, 80); it.v = 4; // new labels win; old unlabeled 'site' links are dropped
+  it.links = uniqBy([...(ex.links || []), ...(it.links || []).filter(l => l.c || l.kind !== 'site')], l => l.url + '|' + String(l.label || '').toLowerCase()).slice(0, 200); it.v = 5; // new labels win; old unlabeled 'site' links are dropped
   for (const k of ['dates', 'fee']) { const nl = new Set((ex[k] || []).map(r => r.label.toLowerCase())); it[k] = [...(ex[k] || []), ...(it[k] || []).filter(r => !nl.has(r.label.toLowerCase()) && (k !== 'dates' || isDate(r.label, r.value)))].slice(0, 40); }
   for (const k of ['vacancies', 'salary', 'age', 'qualification', 'selection']) it[k] = ex[k] || it[k] || '';
   if (ex.posts && ex.posts.length) it.posts = ex.posts; if (ex.catvac) it.catvac = ex.catvac;
