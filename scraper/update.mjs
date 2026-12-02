@@ -15,7 +15,7 @@ const SOURCES = process.env.SOURCES ? JSON.parse(process.env.SOURCES) : [
 const OUT = process.env.OUT || 'data', MAXNEW = 80, KEEP = 300;
 const OFFICIAL = /\.(gov|nic|ac|edu)\.in|\.gov\.in|ibps\.in|\.org\.in/i;
 const BAD = /(^|\.)(t\.me|telegram\.(me|org)|wa\.me|whatsapp\.com|facebook\.com|fb\.com|instagram\.com|youtube\.com|youtu\.be|vimeo\.com|twitter\.com|x\.com|linkedin\.com|play\.google\.com|apps\.apple\.com|bit\.ly|tinyurl\.com|t\.co|snapchat\.com|pinterest\.com|threads\.net|wa\.link)$/i;
-const AGG = /sarkariresults?\.|rojgarresult|freejobalert/i, JUNKH = /generatepress|wordpress\.(org|com)|gravatar|wp\.com|schema\.org/i;
+const AGG = /sarkariresults?\.|rojgarresult|freejobalert/i, JUNKH = /generatepress|wordpress\.(org|com)|gravatar|wp\.com|schema\.org|sarkariexam|sarkarijobfind|adda247|testbook|jagranjosh|careers360|oliveboard|byjus|unacademy|studyiq|gktoday|naukri|blogspot|jobsarkari/i;
 const H = { headers: { 'user-agent': 'Mozilla/5.0 (compatible; SarkariHubBot/1.0)' } };
 const ent = s => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#8211;|&ndash;|&#8212;/g, '-').replace(/&#8217;|&#8216;/g, "'").replace(/&#8377;/g, '₹').replace(/&#?\w+;/g, ' ');
 const strip = h => ent(h.replace(/<(script|style|nav|footer)[\s\S]*?<\/\1>/gi, ' ').replace(/<br\s*\/?>|<\/(p|div|li|tr|h\d|td|th)>/gi, '\n').replace(/<[^>]+>/g, ' ')).replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n+/g, '\n').trim();
@@ -45,7 +45,7 @@ export function extract(html, pageUrl) {
   const first = re => (pick(re)[0] || {}).value || '';
   const links = [], seen = new Set(), ph = host(pageUrl), low = html.toLowerCase();
   const GEN = /^(click( here| below)?|here|link|download( link| here)?|view|open|visit|get|check|go|official( website| site)?|website|home( page)?|direct link|apply( here| now)?|login( here)?)$/i;
-  const JK = /telegram|whatsapp|join (us|our)|follow|subscribe|youtube|channel|video|instagram|facebook|mobile app|download app|privacy|contact us|about us|disclaimer/i;
+  const JK = /telegram|whatsapp|join (us|our)|follow|subscribe|youtube|channel|video|instagram|facebook|mobile app|download app|privacy|contact us|about us|disclaimer|sarkari ?result|rojgar ?result|free ?job ?alert|sarkari ?exam|job ?alert|\bapp\b|converter|resume|biodata|calculator/i;
   const clean = x => x.replace(/click here|click below|\bhere\b/ig, ' ').replace(/^[\s:|\-–—>»•*]+|[\s:|\-–—>»•*]+$/g, '').replace(/\s+/g, ' ').trim();
   for (const m of html.matchAll(/<a\s[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
     const url = m[1].trim(), text = strip(m[2]).slice(0, 150), h = host(url);
@@ -61,7 +61,7 @@ export function extract(html, pageUrl) {
       : /status/.test(t) ? 'status' : /login|candidate/.test(t) ? 'login' : /apply|registration|register|online form/.test(t) ? 'apply'
       : /syllabus|pattern/.test(t) ? 'syllabus' : /notif|notice|advertis|advt|pdf|brochure|bulletin/.test(t) ? 'notice'
       : 'site'; // every other direct link is kept too, named by the source's own wording
-    if (!k || !label || JK.test(label)) continue;
+    if (!k || !label || JK.test(label) || (AGG.test(h) && k !== 'notice')) continue;
     const key = url + '|' + label.toLowerCase(); if (seen.has(key)) continue; // same link under a different title is kept
     seen.add(key); links.push({ label, text, url, kind: k, official: OFFICIAL.test(h) && !AGG.test(h), c: 1 });
   }
