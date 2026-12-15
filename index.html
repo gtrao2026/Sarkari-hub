@@ -807,7 +807,8 @@ function linkSet(x){var raw=[],su={},SH={};
   return raw}
 var SD=/\b\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}\b|\b\d{1,2}(?:st|nd|rd|th)?[\s\-.,]*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s\-.,]+\d{1,2}(?:st|nd|rd|th)?[\s,.\-]*\d{4}\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,.\-]+\d{4}\b/i,DL=/date|begin|start|last|closing|deadline|exam|admit|hall ticket|result|correction|payment|schedule|release|declared|interview|verification|upload|window|opening|merit|answer key|objection/i,ND=/\b(post|posts|vacanc\w*|total|name|age|qualif\w*|salary|pay scale|eligib\w*|category|gen|general|obc|ews|sc|st|female|pwd|fee)\b/i,BADR=/calculat|\btools?\b/i,NOTEXAM=/post(ed)?[\s_-]*(date|time|on)|posted|updated|published|added|created|uploaded|modified|notification date|advt date|advertisement date|released on/i,EXAMREL=/exam|test|admit|hall ticket|result|answer|key|objection|correction|fee|payment|form|apply|application|registration|last|start|begin|open|clos|deadline|interview|verification|physical|document|merit|counsel|city|slip|schedule|cut ?off|mains|prelim|cbt|typing|skill|medical|upload|window|release|declar|dv\b/i;
 function sane(x){var cl=function(a){return(a||[]).filter(function(r){return r&&r.label&&r.value&&!BADR.test(r.label)&&!SOC.test(r.label+' '+r.value)&&!SRCN.test(r.label+' '+r.value)&&!/^\s*click( here)?\s*$/i.test(r.value)})};
-  x.dates=cl(x.dates).filter(function(r){return SD.test(r.value)&&!NOTEXAM.test(r.label)&&(DL.test(r.label)||!ND.test(r.label))});x.fee=cl(x.fee);x.extra=cl(x.extra);
+  var STAT=/as per (schedule|notice|notification)|before (the )?exam|soon|will be|to be (announced|notified|declared)|tentative|notified|announce|available|released|declared|updated|not (yet )?(announced|released)|^\s*(out|live|active)\s*$/i;
+  x.dates=cl(x.dates).filter(function(r){return(SD.test(r.value)||(STAT.test(r.value)&&String(r.value).length<=60&&DL.test(r.label)))&&!NOTEXAM.test(r.label)&&(DL.test(r.label)||!ND.test(r.label))});x.fee=cl(x.fee);x.extra=cl(x.extra);
   x.posts=(x.posts||[]).filter(function(p){return p&&p.post});
   if(!/\d/.test(x.age||'')||/click|calculat|tool/i.test(x.age))x.age='';if(/click here|calculat|tool/i.test(x.relax||''))x.relax='';return enrich(x)}
 function nm(u){try{var p=decodeURIComponent(new URL(u).pathname).split('/').filter(Boolean).pop()||'';p=p.replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[-_+]+/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/\s+/g,' ').trim();return/[a-z]{4}/i.test(p)&&p.length<60?p.replace(/\b[a-z]/g,function(c){return c.toUpperCase()}):''}catch(e){return''}}
@@ -1000,7 +1001,7 @@ function render(x){
   /* snapshot tiles */
   var fm=(x.fee||[]).filter(function(r){return!/date|last|window|mode/i.test(r.label)}).map(function(r){var n=parseInt(String(r.value).replace(/[^\d]/g,''),10);return isNaN(n)?null:n}).filter(function(n){return n!==null});
   var SN;
-  if(jb)SN=[['bank','Organization',org,''],['users',x.vacLabel||'Total Posts',x.vacancies||'See notification',''],['cal','Last Date',lv||'To be announced',lf!==null?(lf<0?'Closed':lf===0?'Today':lf+' days left'):''],['user','Age Limit',hasA?((ag[0]||'-')+' \u2013 '+(ag[1]||'-')+' yrs'):(x.ageShort||'See notification'),''],['wallet','Fee From',x.feeShort||(fm.length?'\u20b9'+Math.min.apply(null,fm):'See notification'),''],['cap','Qualification',x.qualShort||(x.qualification?String(x.qualification).split(/[.;\n]/)[0].slice(0,46):'See notification'),'']];
+  if(jb)SN=[['bank','Organization',org,''],['users',x.vacLabel||'Total Posts',x.vacancies||(x.posts&&x.posts.length?x.posts.length+' posts':'See notification'),''],['cal','Last Date',lv||'To be announced',lf!==null?(lf<0?'Closed':lf===0?'Today':lf+' days left'):''],['user','Age Limit',hasA?((ag[0]||'-')+' \u2013 '+(ag[1]||'-')+' yrs'):(x.ageShort||'See notification'),''],['wallet','Fee From',x.feeShort||(fm.length?'\u20b9'+Math.min.apply(null,fm):'See notification'),''],['cap','Qualification',x.qualShort||(x.qualification?String(x.qualification).split(/[.;\n]/)[0].slice(0,46):(x.eligList&&x.eligList.length?(x.posts&&x.posts.length>1?'Post-wise (see below)':String(x.eligList[0]).replace(/^[^:]{1,60}:\s*/,'').slice(0,46)):'See notification')),'']];
   else{var k3={admit:['id','Admit Card Date',sd.admit||'Available now'],results:['chart','Result Date',sd.result||'Declared'],key:['key','Answer Key Date',sd.key||'Available now'],syllabus:['book','Exam Date',sd.exam||'To be announced']}[t]||['clock','Exam Date',sd.exam||'To be announced'];SN=[['bank','Organization',org,''],['cal','Post Date',x._nodate?'Not available':dt(x.posted),''],[k3[0],k3[1],k3[2],''],['clock','Exam Date',sd.exam||'To be announced','']]}
   h+='<div class="snap">'+SN.map(function(r){return'<div class="sn"><small>'+I(r[0])+r[1]+'</small><b>'+esc(r[2])+'</b>'+(r[3]?'<em>'+esc(r[3])+'</em>':'')+'</div>'}).join('')+'</div>';
   /* short info */
@@ -1036,7 +1037,7 @@ function render(x){
   (x.tables||[]).forEach(function(tb,i){if(tb&&tb.h&&tb.r&&tb.r.length)h+=S('d-t'+i,tb.t||'Details','list',tbl(tb.h,tb.r))});
   /* qualification, selection, physical, salary */
   var x1=function(re){var r=E.filter(function(e){return re.test(e.label)})[0];return r?String(r.value):''};
-  if(jb)h+=S('d-qual','Eligibility &amp; Educational Qualification','cap','<p>'+esc(x.qualification||'Educational qualification: as per the official notification.')+'</p>'+(x.eligList&&x.eligList.length?'<h4>Eligibility Criteria</h4>'+ul(x.eligList):''));
+  if(jb)h+=S('d-qual','Eligibility &amp; Educational Qualification','cap',(x.qualification||!(x.eligList&&x.eligList.length)?'<p>'+esc(x.qualification||'Educational qualification: as per the official notification.')+'</p>':'')+(x.eligList&&x.eligList.length?'<h4>'+(x.posts&&x.posts.length>1&&!x.qualification?'Post-wise Eligibility':'Eligibility Criteria')+'</h4>'+ul(x.eligList):''));
   var pet=[['Height (cm)',x1(/height/)],['Chest (cm)',x1(/chest/)],['Running / Race',x1(/race|running|\brun\b/)],['Long Jump',x1(/long jump/)],['High Jump',x1(/high jump/)]].filter(function(r){return r[1]});
   var stg=String(x.selection||'').split(/\s*(?:->|\u2192|=>|\u203a|;|\bthen\b|\n)\s*/i).filter(Boolean),loc=x1(/location|posting|place/),sp='';
   if(x.selection)sp+=stg.length>1?'<ol class="flow">'+stg.map(function(q,i){return'<li><b>Stage '+(i+1)+':</b> '+esc(q)+'</li>'}).join('')+'</ol>':'<p>'+esc(x.selection)+'</p>';
@@ -1046,6 +1047,7 @@ function render(x){
   if(sp)h+=S('d-sel','Selection Process, Exam Pattern &amp; Salary','check',sp);
   else if(jb)h+=S('d-sel','Selection Process, Exam Pattern &amp; Salary','check','<p>Selection process, exam pattern and pay scale: as per the official notification.</p>');
   if(pet.length)h+=S('d-pet','Physical Eligibility (PET / PST)','shield',tbl(['Test','Standard (as per notification)'],pet));
+  (x.more||[]).forEach(function(m,i){if(m&&m.l&&m.l.length)h+=S('d-m'+i,m.t||'More Information','info',ul(m.l))});
   /* documents + how-to */
   var dl=(x.docs&&x.docs.length)?x.docs:(G.docs||null);
   var gn='<p class="gnote">General guide for all exams \u2013 always follow the official notification.</p>';
@@ -1067,6 +1069,8 @@ function render(x){
   if(ex2.length)h+=S('d-more','More Details','info',rows(ex2));
   /* FAQ */
   var of=L.filter(function(l){return l.off})[0]||L.filter(function(l){return l.k==='site'})[0],fq=[];
+  var sf=(x.faq||[]).filter(function(f){return f&&f.q&&f.a});sf.forEach(function(f){fq.push([f.q,f.a])});
+  if(!sf.length){
   if(lv)fq.push(['What is the last date for '+x.title+'?',lv]);
   if(x.vacancies)fq.push(['How many posts are there?','Total '+x.vacancies+' posts.']);
   if(hasA)fq.push(['What is the age limit?','Minimum '+(ag[0]||'-')+' years, maximum '+(ag[1]||'-')+' years, with relaxation as per rules.']);
@@ -1076,6 +1080,7 @@ function render(x){
   if(sd.admit)fq.push(['When is the admit card released?',sd.admit]);
   if(sd.result)fq.push(['When is the result declared?',sd.result]);
   if(of)fq.push(['What is the official website?',of.host]);
+  }
   if(fq.length>0)fq.push(['Where should I verify the details?','Always verify dates, fee, age and eligibility from the official notification before applying.']);
   if(fq.length>1)h+=S('d-faq','Frequently Asked Questions','info',fq.map(function(q){return'<details class="fq"><summary>'+esc(q[0])+'</summary><p>'+esc(q[1])+'</p></details>'}).join(''));
   var R=related(x).slice(0,6);if(R.length)h+=S('d-rel','Related Updates','link',R.map(function(y){return'<button class="li" data-id="'+esc(y.id)+'"><b>'+esc(y.title)+'</b><small>'+TN[y._t]+' \u00b7 '+ago(y.posted)+'</small></button>'}).join(''));
