@@ -31,6 +31,7 @@ const SCHEMA = 7;                              // items below this version are r
 const TYPES = ['jobs', 'admit', 'results', 'answerkey', 'admission', 'syllabus'];
 const UA = env.UA || 'Mozilla/5.0 (compatible; SarkariHubBot/2.0)';
 
+/*<SHARED>*/ // pure functions, also embedded in index.html (live details). No Node APIs inside.
 /* ---------------- link rules (shared by extraction and cleaning) ---------------- */
 const OFFICIAL = /\.(gov|nic|ac|edu|res|mil)\.in$|\.gov$|(^|\.)(ibps|nta|sbi|rbi|cbse|ugc|aicte|upsc|ssc|nabard|sebi|epfindia|esic)\.(in|gov\.in|org\.in|co\.in|org|ac\.in|nic\.in)$|\.org\.in$|(^|\.)ibps\.in$/i;
 // social, app stores, search engines, share buttons, ad / tracking hosts
@@ -78,25 +79,6 @@ const kind = t => /answer key|response sheet|objection/i.test(t) ? 'answerkey'
   : /result|merit list|score ?card|cut ?off/i.test(t) ? 'results'
   : /admission|counsell?ing|entrance|\bcuet\b|\bneet\b|\bjee\b/i.test(t) ? 'admission'
   : /recruitment|vacanc|online form|apply|notification|bharti|posts?\b/i.test(t) ? 'jobs' : null;
-
-/* ---------------- network: retry + backoff, never hangs ---------------- */
-const stats = { ok: 0, fail: 0, errors: {}, sample: [] };
-const RETRY = new Set([408, 425, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524]);
-async function get(u, tries = 3) {
-  for (let a = 1; ; a++) {
-    try {
-      const r = await fetch(u, { headers: { 'user-agent': UA, 'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 'accept-language': 'en-IN,en;q=0.9,hi;q=0.8' }, redirect: 'follow', signal: AbortSignal.timeout(30000) });
-      if (r.ok) return await r.text();
-      const e = new Error('HTTP ' + r.status); e.code = 'HTTP ' + r.status; e.retry = RETRY.has(r.status);
-      const ra = Number(r.headers.get('retry-after')); e.wait = ra > 0 ? Math.min(ra, 15) * 1000 : 0;
-      throw e;
-    } catch (e) {
-      const retry = e.retry !== undefined ? e.retry : true; // network errors / timeouts are retried
-      if (!retry || a >= tries) { e.code = e.code || (e.name === 'TimeoutError' ? 'timeout' : String(e.cause?.code || e.message).slice(0, 40)); throw e; }
-      await sleep(e.wait || 1200 * a);
-    }
-  }
-}
 
 /* ---------------- date helpers ---------------- */
 const MON = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
@@ -208,6 +190,11 @@ function expandRows(lines) {
   }
   return out;
 }
+const promote = lines => lines.map(ln => {
+  if ((ln.k !== 'p' && ln.k !== 'li') || ln.t.includes(MA)) return ln;
+  const t = plain(ln.t), k = secKind(t);
+  return t.length <= SECTION_HEAD_MAX && k && k !== 'skip' && !/[:：]/.test(t) && !/\d{3,}/.test(t) ? { k: 'h', lvl: 4, t: ln.t } : ln;
+});
 const tableOf = (title, rows) => {
   rows = rows.filter(r => r.some(Boolean)); if (rows.length < 2) return null;
   const w = Math.max(...rows.map(r => r.length)); if (w < 2) return null;
@@ -256,9 +243,9 @@ function parsePosts(sec) {
   return { posts, catvac, vac };
 }
 
-export function extract(html, pageUrl) {
+function extract(html, pageUrl) {
   html = String(html || ''); const ph = host(pageUrl);
-  const lines = expandRows(toLines(html));
+  const lines = expandRows(promote(toLines(html)));
   /* ---- sections in source order ---- */
   const secs = []; let cur = { t: '', k: null, lvl: 0, lines: [] };
   for (const ln of lines) {
@@ -393,7 +380,29 @@ export function extract(html, pageUrl) {
   return derive(res);
 }
 
+/*</SHARED>*/
+
+/* ---------------- network: retry + backoff, never hangs ---------------- */
+const stats = { ok: 0, fail: 0, errors: {}, sample: [] };
+const RETRY = new Set([408, 425, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524]);
+async function get(u, tries = 3) {
+  for (let a = 1; ; a++) {
+    try {
+      const r = await fetch(u, { headers: { 'user-agent': UA, 'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 'accept-language': 'en-IN,en;q=0.9,hi;q=0.8' }, redirect: 'follow', signal: AbortSignal.timeout(30000) });
+      if (r.ok) return await r.text();
+      const e = new Error('HTTP ' + r.status); e.code = 'HTTP ' + r.status; e.retry = RETRY.has(r.status);
+      const ra = Number(r.headers.get('retry-after')); e.wait = ra > 0 ? Math.min(ra, 15) * 1000 : 0;
+      throw e;
+    } catch (e) {
+      const retry = e.retry !== undefined ? e.retry : true; // network errors / timeouts are retried
+      if (!retry || a >= tries) { e.code = e.code || (e.name === 'TimeoutError' ? 'timeout' : String(e.cause?.code || e.message).slice(0, 40)); throw e; }
+      await sleep(e.wait || 1200 * a);
+    }
+  }
+}
+
 /* ---------------- storage ---------------- */
+const PRE = new Map(); // article HTML that came inside an RSS feed
 const norm = t => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\b(out|released|declared|download|now|available)\b/g, '').replace(/\s+/g, ' ').trim();
 const NAV = /^(home|contact|privacy|about|disclaimer|sitemap|dmca|terms|more|view all|click here|skip to content)/i;
 const NAVX = /^(sarkari result( latest)?( jobs?| admit cards?| results?| answer keys?| syllabus| admission)?|latest jobs?|admit cards?|results?|answer keys?|syllabus|admission|up scholarship)$/i;
@@ -474,7 +483,9 @@ async function main() {
       const xml = await get(s.feed);
       for (const it of xml.match(/<item[\s\S]*?<\/item>/gi) || []) {
         const title = ent(tag(it, 'title')), d = new Date(tag(it, 'pubDate'));
-        add(s, title, decodeUrl(tag(it, 'link')), kind(title), isNaN(d) ? new Date().toISOString() : d.toISOString());
+        const lk = decodeUrl(tag(it, 'link')), body = tag(it, 'content:encoded');
+        if (body && body.length >= 1500 && lk) PRE.set(lk, body);
+        add(s, title, lk, kind(title), isNaN(d) ? new Date().toISOString() : d.toISOString());
       }
     } catch (e) { console.error('source failed', s.name, s.page || s.feed, e.code || e.message); stats.errors['source ' + (e.code || 'error')] = (stats.errors['source ' + (e.code || 'error')] || 0) + 1; }
   });
@@ -498,7 +509,11 @@ async function main() {
     let ok = false;
     for (const u of q.urls) {
       if (Date.now() > deadline) break;
-      try { let html; try { html = await get(u); } catch (e0) { const a = altUrl(u); if (!a) throw e0; try { html = await get(a, 2); } catch { throw e0; } } mergeEx(q.it, extract(html, u)); ok = true; stats.ok++; }
+      try {
+        let ex = PRE.has(u) ? extract(PRE.get(u), u) : null;
+        if (!ex || (!ex.dates.length && !ex.links.length)) { let html; try { html = await get(u); } catch (e0) { const a = altUrl(u); if (!a) throw e0; try { html = await get(a, 2); } catch { throw e0; } } ex = extract(html, u); }
+        mergeEx(q.it, ex); ok = true; stats.ok++;
+      }
       catch (e) { stats.fail++; const c = e.code || e.message || 'error'; stats.errors[c] = (stats.errors[c] || 0) + 1; if (stats.sample.length < 8) stats.sample.push(c + ' ' + u); console.error('detail failed', u, c); }
     }
     if (ok) { q.it.chk = start; done.add(q.it); } else { q.it.ff = (q.it.ff || 0) + 1; q.it.fa = start; }
@@ -532,4 +547,4 @@ function cleanOnly() {
 
 if (process.argv.includes('--clean')) cleanOnly();
 else if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main().catch(e => { console.error(e); process.exit(1); });
-export { okLink, cleanItem, parsePosted, decodeUrl, isArticleUrl };
+export { okLink, cleanItem, parsePosted, decodeUrl, isArticleUrl, extract, derive };
