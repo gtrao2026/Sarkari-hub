@@ -739,6 +739,362 @@ html[data-vm=m] #fa span{display:none}
 <div class="ov" id="ov"><div class="sh" id="sh" role="dialog" aria-modal="true"></div></div>
 
 <script>
+/* Live details: the same extractor the updater uses (update.mjs) */
+window.__shX=(function(){
+ // pure functions, also embedded in index.html (live details). No Node APIs inside.
+/* ---------------- link rules (shared by extraction and cleaning) ---------------- */
+const OFFICIAL = /\.(gov|nic|ac|edu|res|mil)\.in$|\.gov$|(^|\.)(ibps|nta|sbi|rbi|cbse|ugc|aicte|upsc|ssc|nabard|sebi|epfindia|esic)\.(in|gov\.in|org\.in|co\.in|org|ac\.in|nic\.in)$|\.org\.in$|(^|\.)ibps\.in$/i;
+// social, app stores, search engines, share buttons, ad / tracking hosts
+const BADH = /(^|\.)(t\.me|telegram\.(me|org)|wa\.me|wa\.link|whatsapp\.com|facebook\.com|fb\.com|fb\.me|instagram\.com|youtube\.com|youtu\.be|vimeo\.com|twitter\.com|x\.com|linkedin\.com|play\.google\.com|apps\.apple\.com|itunes\.apple\.com|apple\.com|microsoft\.com|bit\.ly|tinyurl\.com|t\.co|goo\.gl|snapchat\.com|pinterest\.com|threads\.(net|com)|reddit\.com|quora\.com|medium\.com|tumblr\.com|paypal\.com|razorpay\.com|buymeacoffee\.com|patreon\.com|googletagmanager\.com|google-analytics\.com|doubleclick\.net|gstatic\.com|googleusercontent\.com|w\.org|wordpress\.(org|com)|wp\.com|gravatar\.com|schema\.org|news\.google\.com|profile\.google\.com|accounts\.google\.com|support\.google\.com|policies\.google\.com|maps\.google\.com|plus\.google\.com)$|^(www\.)?google\.(com|co\.in)$/i;
+// news / job-alert / coaching websites: their own pages are never "official" links
+const AGG = /sarkari ?results?|sarkariresult|rojgar ?result|freejobalert|sarkariexam|sarkarijobfind|sarkarialert|jobsarkari|adda247|testbook|jagranjosh|careers360|oliveboard|byjus|unacademy|studyiq|gktoday|naukri|blogspot/i;
+// words that never belong to an exam link
+const JK = /telegram|whats ?app|join (us|our)|follow|subscribe|youtube|channel|video|instagram|facebook|twitter|threads|reddit|quora|google (news|discover)|preferred source|\bapps?\b|\bios\b|android|download (the |our )?apps?\b|privacy|contact us|about us|disclaimer|sitemap|dmca|terms (of|&)|sarkari ?result|rojgar ?result|free ?job ?alert|sarkari ?exam|job ?alert|converter|\b(pdf|word|excel|powerpoint|ppt|image|jpg|png|text) to (pdf|word|excel|powerpoint|ppt|image|jpg|png|text)\b|compress|merge pdf|split pdf|age calculat|calculator|resume|biodata|^share\b/i;
+const GEN = /^(click( here| below| to (download|view|open|apply|visit|check))?( link)?|here|link|download( link| here| pdf)?|open( pdf)?|view( pdf)?|visit|get|check|go|direct link|official( website| site)?|website|home( ?page)?|apply( here| now)?|login( here)?|pdf|read more|more)$/i;
+const LANG = /^(hindi|english|server ?[\divx]+|link ?-? ?\d+|option ?\d+|mirror ?\d*|pdf ?-? ?\d+|[\d.]+)$/i;
+const decodeUrl = u => String(u || '').replace(/&(?:amp;)+/gi, '&').replace(/&#0*38;|&#x0*26;/gi, '&').replace(/[\u200b-\u200d\ufeff]/g, '').trim();
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+const isPdf = u => { try { return /\.(pdf|docx?|xlsx?)$/i.test(new URL(u).pathname); } catch { return false; } };
+const cleanLabel = s => String(s || '').replace(/\(?\s*link\s*(?:will\s*be\s*)?active[^)|\n]*\)?/ig, ' ').replace(/click here( to \w+)?|click below|\bhere\b/ig, ' ').replace(/^[\s:|\-–—>»•*()]+|[\s:|\-–—>»•*(]+$/g, '').replace(/\s+/g, ' ').trim();
+const isGenLabel = s => { const c = cleanLabel(s); return !c || GEN.test(c) || GEN.test(String(s).trim()); };
+const findNote = t => { const m = /(link\s*(?:will\s*be\s*)?active[^|\n]{0,50}|(?:available|live)\s*(?:on|from|after)\s*[^|\n]{3,40})/i.exec(t || ''); return m ? m[1].replace(/[\s.,;:\-–]+$/, '').trim().slice(0, 60) : ''; };
+function okLink(l) {
+  if (!l || !/^https?:\/\//i.test(l.url || '')) return false;
+  const h = host(l.url);
+  if (!h || BADH.test(h) || /generatepress|gravatar/i.test(h)) return false;
+  if (AGG.test(h) && !isPdf(l.url)) return false;
+  const lab = String(l.label || '').trim();
+  return !!lab && !JK.test(lab);
+}
+const dedupeLinks = a => {
+  const seen = new Set(), good = new Set(a.filter(l => !isGenLabel(l.label)).map(l => l.url));
+  return a.filter(l => { const k = l.url + '|' + String(l.label).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return !(isGenLabel(l.label) && good.has(l.url)); });
+};
+
+/* ---------------- text helpers ---------------- */
+const NAMED = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", ndash: '-', mdash: '-', hellip: '...', rsquo: "'", lsquo: "'", ldquo: '"', rdquo: '"', rupee: '₹', bull: '•', middot: '·' };
+const ent = s => String(s).replace(/&(?:#(\d+)|#x([0-9a-f]+)|(\w+));/gi, (m, d, x, n) => {
+  try {
+    if (d) { const c = +d; return c === 8211 || c === 8212 ? '-' : c === 8217 || c === 8216 ? "'" : c === 8220 || c === 8221 ? '"' : c === 160 ? ' ' : String.fromCodePoint(c); }
+    if (x) return String.fromCodePoint(parseInt(x, 16));
+    return NAMED[n.toLowerCase()] ?? ' ';
+  } catch { return ' '; }
+});
+const strip = h => ent(String(h).replace(/<(script|style|nav|footer|noscript)[\s\S]*?<\/\1>/gi, ' ').replace(/<br\s*\/?>|<\/(p|div|li|tr|h\d|td|th)>/gi, '\n').replace(/<[^>]+>/g, ' ')).replace(/[ \t\u00a0]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n+/g, '\n').trim();
+const tag = (x, t) => { const m = x.match(new RegExp('<' + t + '[^>]*>([\\s\\S]*?)</' + t + '>', 'i')); return m ? m[1].replace(/<!\[CDATA\[|\]\]>/g, '').trim() : ''; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const kind = t => /answer key|response sheet|objection/i.test(t) ? 'answerkey'
+  : /syllabus|exam pattern/i.test(t) ? 'syllabus'
+  : /admit card|hall ticket|call letter|city (intimation|slip)|exam city/i.test(t) ? 'admit'
+  : /result|merit list|score ?card|cut ?off/i.test(t) ? 'results'
+  : /admission|counsell?ing|entrance|\bcuet\b|\bneet\b|\bjee\b/i.test(t) ? 'admission'
+  : /recruitment|vacanc|online form|apply|notification|bharti|posts?\b/i.test(t) ? 'jobs' : null;
+
+/* ---------------- date helpers ---------------- */
+const MON = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+// "11 December 2026 | 08:50 PM" or "12-12-2026" (site shows Indian time) -> ISO (UTC); '' if not a sane date
+function parsePosted(v) {
+  v = String(v || ''); let y, mo, d, h = 0, mi = 0, m;
+  if ((m = v.match(/(\d{1,2})[\s\-\/.]*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s\-\/.,]*(\d{4})/i))) { d = +m[1]; mo = MON.indexOf(m[2].toLowerCase()); y = +m[3]; }
+  else if ((m = v.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/))) { d = +m[1]; mo = +m[2] - 1; y = +m[3]; }
+  else return '';
+  const t = v.match(/(\d{1,2}):(\d{2})\s*(am|pm)?/i);
+  if (t) { h = +t[1]; mi = +t[2]; if (t[3]) { const p = t[3].toLowerCase() === 'pm'; if (p && h < 12) h += 12; if (!p && h === 12) h = 0; } }
+  const ms = Date.UTC(y, mo, d, h, mi) - 330 * 60000; // IST -> UTC
+  if (isNaN(ms) || mo < 0 || mo > 11 || d < 1 || d > 31 || y < 2015 || ms > Date.now() + 36e5 * 30) return '';
+  return new Date(ms).toISOString();
+}
+const POSTL = /^post(ed)?( date)?( ?[\/&] ?update(d)?)?( date)?$|^post (date|update)|^published( on)?$|^update(d)? (date|on)$/i;
+const postedFrom = kv => { const hit = kv.find(([k, v]) => POSTL.test(String(k).trim()) && parsePosted(v)); return hit ? parsePosted(hit[1]) : ''; };
+
+/* ---------------- article extraction ---------------- */
+const SD = /\b\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}\b|\b\d{1,2}(?:st|nd|rd|th)?[\s\-.,]*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s\-.,]+\d{1,2}(?:st|nd|rd|th)?[\s,.\-]*\d{4}\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,.\-]+\d{4}\b/i;
+const DL = /date|begin|start|last|closing|deadline|exam|admit|hall ticket|result|correction|payment|schedule|release|declared|interview|verification|upload|window|opening|merit|answer key|objection|post|update/i;
+const ND = /\b(post|posts|vacanc\w*|total|name|age|qualif\w*|salary|pay scale|eligib\w*|category|gen|general|obc|ews|sc|st|female|pwd|fee)\b/i;
+const isDate = (k, v) => SD.test(v) && (DL.test(k) || !ND.test(k)) && !/calculat|\btools?\b/i.test(k);
+
+/* ---------------- article extraction: page -> ordered lines -> sections -> structured facts ---------------- */
+const MA = '\u0002', MT = '\u0003', ME = '\u0004', MH = '\u0005', ML = '\u0006', MR = '\u0007', MC = '\u0001', MN = '\u0008';
+const LRE = () => new RegExp('\\u0002([^\\u0003]*)\\u0003([^\\u0004]*)\\u0004', 'g');
+const plain = s => String(s == null ? '' : s).replace(LRE(), '$1').replace(/[\u0001-\u0008]/g, ' ').replace(/\s+/g, ' ').trim();
+const BUL = /^[•●▪◦·\-–—*>»✔✓➤►■□☑\s]+/;
+const bullets = a => a.map(x => x.replace(BUL, '').trim()).filter(Boolean);
+const splitKV = x => {
+  x = String(x).replace(BUL, '');
+  let m = x.match(/^(.{2,80}?)\s*[:：]\s*(.+)$/); if (m) return [m[1].trim(), m[2].trim()];
+  m = x.match(/^(.{3,60}?)\s+[-–—]\s+(.+)$/); if (m) return [m[1].trim(), m[2].trim()];
+  return null;
+};
+// text that is boilerplate of the source website, never part of the exam information
+const BOILER = /registered trademark|official website of sarkari result|for feedback|this website is not affiliated|unauthori[sz]ed use|all rights reserved|copyright\s*©|for the latest updates on|always visit|download the (sarkari|rojgar)|mobile app|android app|ios app|join (us|our)\b|follow (us|now)|whatsapp channel|telegram channel|sarkariresult\.com|rojgarresult\.com|freejobalert\.com|thank you for visiting/i;
+const SEC = [
+  ['skip', /related (post|job|update)s?|comments?\b|leave a reply|share (this|on)|follow us|subscribe|you may also|recent posts|popular posts|trademark|copyright|welcome to|mobile app|app\b.*sarkari|sarkari result.{0,3}(android|apple|app)|join (us|our|sarkari|rojgar)|advertis(e|ing)\b|contact us|sponsored|download the (sarkari|rojgar)|^page$|^app$|^follow/i],
+  ['links', /important links|useful (important )?links|download links|direct links|quick links/i],
+  ['faq', /frequently asked|\bfaqs?\b/i],
+  ['dates', /important dates?|key dates?|exam schedule|^dates?\b|^schedule\b|event dates?/i],
+  ['fee', /application fees?|exam fees?|fee details?|fee structure|payment of fee|^fees?\b|fee payment/i],
+  ['age', /\bage (limit|details?|criteria|relaxation)\b/i],
+  ['vac', /vacanc|post name|total posts?\b|post[- ]wise|post details?|number of posts|seat details?/i],
+  ['elig', /eligib|qualification|educational/i],
+  ['sel', /selection (process|procedure|mode|criteria)|mode of selection|how to select|recruitment process/i],
+  ['pat', /exam pattern|scheme of (the )?exam|marking scheme|test pattern|paper pattern|exam scheme/i],
+  ['sal', /salary|pay scale|pay level|pay matrix|stipend|remuneration|pay structure/i],
+  ['phys', /physical (standard|test|efficiency|measurement|eligibility)|\bpet\b|\bpst\b|medical standard/i],
+  ['docs', /documents?\s*(required|list|needed|to carry)|required documents?|documents? to (carry|upload)/i],
+  ['how', /how to (fill|apply|download|check|register|submit)|apply process|steps to|process to (apply|fill|download)/i],
+  ['ins', /instructions?\b|important notes?|general conditions|guidelines/i]
+];
+const secKind = t => { t = String(t || ''); if (!t) return null; for (const [k, re] of SEC) if (re.test(t)) return k; return null; };
+const SECTION_HEAD_MAX = 48;
+
+// HTML -> list of {k:'h'|'li'|'p'|'tr', ...}; links stay inside the text as markers so their position is known
+function toLines(html) {
+  let h = String(html).replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<(script|style|noscript|svg|template|iframe|button|select|head)\b[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<(nav|aside|footer)\b[\s\S]*?<\/\1>/gi, ' ');
+  h = h.replace(/<a\b[^>]*?\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/a>/gi,
+    (m, a, b, t) => MA + ent(t.replace(/<[^>]+>/g, ' ')).replace(/[\u0001-\u0008]/g, ' ').replace(/\s+/g, ' ').trim() + MT + decodeUrl(a != null ? a : b) + ME);
+  // tables: one line per row (innermost rows first); a layout row that wraps other rows is unwrapped
+  for (let i = 0; i < 6 && /<tr\b/i.test(h); i++) {
+    h = h.replace(/<tr\b[^>]*>((?:(?!<tr\b)[\s\S])*?)<\/tr>/gi, (m, inner) => {
+      if (inner.includes(MR)) return '\n' + inner.replace(/<\/?t[dh]\b[^>]*>/gi, '\n') + '\n';
+      const cells = [...inner.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)(?=<\/t[dh]>|<t[dh]\b|$)/gi)]
+        .map(c => c[1].replace(/<(br|\/p|\/li|\/div|\/h[1-6]|\/ul|\/ol)\b[^>]*>/gi, MN).replace(/<[^>]+>/g, ' '));
+      return '\n' + MR + cells.join(MC) + '\n';
+    });
+  }
+  h = h.replace(/<h([1-6])\b[^>]*>/gi, (m, n) => '\n' + MH + n + ' ').replace(/<\/h[1-6]>/gi, '\n')
+    .replace(/<li\b[^>]*>/gi, '\n' + ML + ' ').replace(/<\/li>/gi, '\n')
+    .replace(/<\/?(p|div|section|article|ul|ol|table|tbody|thead|tfoot|details|summary|blockquote|br|hr|main|figure|figcaption|dl|dt|dd|tr|td|th)\b[^>]*>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ');
+  h = ent(h);
+  const out = [];
+  for (const raw of h.split('\n')) {
+    let s = raw.replace(/[ \t\u00a0]+/g, ' ').trim(); if (!s) continue;
+    let k = 'p', lvl = 0;
+    if (s[0] === MH) { k = 'h'; lvl = +s[1]; s = s.slice(2).trim(); }
+    else if (s[0] === ML) { k = 'li'; s = s.slice(1).trim(); }
+    else if (s[0] === MR) { const cells = s.slice(1).split(MC).map(c => c.trim()); if (cells.every(c => !plain(c) && !c.includes(MA))) continue; out.push({ k: 'tr', cells }); continue; }
+    for (const part of s.split(MC)) { const t = part.trim(); if (!plain(t) && !t.includes(MA)) continue; if (BOILER.test(plain(t)) && !t.includes(MA)) continue; out.push({ k, lvl, t }); }
+  }
+  return out;
+}
+// side-by-side columns ("Important Dates | Application Fee") become ordinary headings followed by their lines
+function expandRows(lines) {
+  const out = []; let pend = null;
+  const head = c => { const p = plain(c); return !!p && p.length <= SECTION_HEAD_MAX && secKind(p) !== null && !/\d{3,}/.test(p); };
+  const subsOf = ln => ln.cells.map(c => c.split(MN).map(x => x.trim()).filter(x => plain(x) || x.includes(MA)));
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i];
+    if (ln.k !== 'tr') { pend = null; out.push(ln); continue; }
+    const cs = ln.cells, subs = subsOf(ln);
+    if (cs.length === 1 && subs[0].length === 1 && head(subs[0][0]) && !subs[0][0].includes(MA)) { pend = null; out.push({ k: 'h', lvl: 2, t: subs[0][0] }); continue; }
+    if (cs.length >= 2 && subs.every(a => a.length === 1) && subs.every(a => head(a[0]))) {
+      const nx = lines[i + 1];
+      if (nx && nx.k === 'tr' && nx.cells.length === cs.length && subsOf(nx).some(a => a.length >= 2)) { pend = subs.map(a => a[0]); continue; }
+    }
+    if (pend && pend.length === cs.length) { cs.forEach((c, j) => { out.push({ k: 'h', lvl: 3, t: pend[j] }); subs[j].forEach(x => out.push({ k: 'li', t: x })); }); pend = null; continue; }
+    pend = null;
+    if (cs.length >= 2 && subs.every(a => a.length >= 2) && subs.some(a => head(a[0]))) { cs.forEach((c, j) => { const a = subs[j]; out.push({ k: 'h', lvl: 3, t: a[0] }); a.slice(1).forEach(x => out.push({ k: 'li', t: x })); }); continue; }
+    out.push({ k: 'tr', cells: cs.map(c => c.split(MN).map(x => x.trim()).filter(Boolean).join(' ; ')) });
+  }
+  return out;
+}
+const promote = lines => lines.map(ln => {
+  if ((ln.k !== 'p' && ln.k !== 'li') || ln.t.includes(MA)) return ln;
+  const t = plain(ln.t), k = secKind(t);
+  return t.length <= SECTION_HEAD_MAX && k && k !== 'skip' && !/[:：]/.test(t) && !/\d{3,}/.test(t) ? { k: 'h', lvl: 4, t: ln.t } : ln;
+});
+const tableOf = (title, rows) => {
+  rows = rows.filter(r => r.some(Boolean)); if (rows.length < 2) return null;
+  const w = Math.max(...rows.map(r => r.length)); if (w < 2) return null;
+  const pad = r => Array.from({ length: w }, (_, i) => String(r[i] || '').slice(0, 300));
+  return { t: String(title || 'Details').slice(0, 90), h: pad(rows[0]), r: rows.slice(1, 41).map(pad) };
+};
+const CATH = /^(ur|gen|general|obc|ebc|ews|sc|st)\b/i;
+const NOD = /post\s*date|post\s*update|short (information|details?)|^updated?\b|posted/i;
+// facts that can be calculated from other facts (and wrong values that older versions stored)
+function derive(it) {
+  const P = it.posts || [];
+  if ((!it.eligList || !it.eligList.length) && P.some(p => p.elig)) it.eligList = P.filter(p => p.elig).slice(0, 14).map(p => (p.post + ': ' + p.elig).slice(0, 320));
+  if (!it.vacancies && P.length && P.every(p => /^\d[\d,]*$/.test(String(p.total || '')))) it.vacancies = String(P.reduce((a, p) => a + parseInt(String(p.total).replace(/,/g, ''), 10), 0));
+  if (it.salary && (/^[\d\s\/\-.:,]+$/.test(it.salary) || (SD.test(it.salary) && !/₹|rs\.?\s*\d|level|pay|per month|p\.m/i.test(it.salary)))) it.salary = '';
+  it.fee = (it.fee || []).filter(r => r && !/\bdate\b|last|height|chest|weight/i.test(r.label) && !/\bcm\b|meter|\bmin\b|\bsec\b|\bkg\b/i.test(r.value));
+  it.dates = (it.dates || []).filter(r => r && !NOD.test(r.label) && String(r.value).length <= 160);
+  return it;
+}
+
+function parsePosts(sec) {
+  const posts = []; let catvac = null, total = '';
+  const hm = sec.t.match(/total[^0-9]{0,14}(\d[\d,]*)/i); if (hm) total = hm[1];
+  const rows = sec.lines.filter(l => l.k === 'tr').map(l => l.cells.map(plain));
+  const other = sec.lines.filter(l => l.k !== 'tr');
+  if (rows.length) {
+    const hi = rows.findIndex(r => r.length > 1 && r.some(c => /post|name|designation|trade|discipline/i.test(c)) && r.some(c => /total|vacanc|no\.? of|posts?$/i.test(c)));
+    if (hi > -1) {
+      const h = rows[hi], pi = h.findIndex(c => /post|name|designation|trade|discipline/i.test(c)), ti = h.findIndex(c => /total|vacanc|no\.? of/i.test(c)), ei = h.findIndex(c => /eligib|qualif/i.test(c));
+      if (h.filter(c => CATH.test(c)).length >= 3) catvac = { h, r: rows.slice(hi + 1).filter(r => r.length === h.length).slice(0, 40) };
+      if (ti > -1) for (const r of rows.slice(hi + 1)) if (r[pi] && /\d/.test(r[ti] || '') && posts.length < 40) posts.push({ post: r[pi].slice(0, 160), total: r[ti].slice(0, 20), elig: ei > -1 ? (r[ei] || '').slice(0, 500) : '' });
+    }
+  }
+  if (!posts.length) {                                           // list design: "Post Name 23" followed by eligibility bullets
+    let cur = null;
+    for (const ln of other) {
+      const t = plain(ln.t).replace(BUL, '').trim(); if (!t || t.includes(MA)) continue;
+      if (/post name.*total|total post.*eligib/i.test(t)) continue;
+      const m = t.match(/^(.{2,100}?)\s*[:\-–]?\s*(\d[\d,]{0,6})$/);
+      if (m && !/^(age|minimum|maximum|class|\d)/i.test(m[1]) && t.length <= 110) { cur = { post: m[1].replace(/[:\-–\s]+$/, ''), total: m[2], elig: '' }; if (posts.length < 40) posts.push(cur); continue; }
+      if (cur) cur.elig = (cur.elig ? cur.elig + ' | ' : '') + t.slice(0, 400);
+    }
+    posts.forEach(p => { p.elig = p.elig.slice(0, 600); });
+  }
+  let vac = total;
+  if (!vac && posts.length && posts.every(p => /^\d[\d,]*$/.test(p.total))) vac = String(posts.reduce((a, p) => a + parseInt(p.total.replace(/,/g, ''), 10), 0));
+  return { posts, catvac, vac };
+}
+
+function extract(html, pageUrl) {
+  html = String(html || ''); const ph = host(pageUrl);
+  const lines = expandRows(promote(toLines(html)));
+  /* ---- sections in source order ---- */
+  const secs = []; let cur = { t: '', k: null, lvl: 0, lines: [] };
+  for (const ln of lines) {
+    if (ln.k === 'h') { secs.push(cur); const t = plain(ln.t); cur = { t, k: secKind(t), lvl: ln.lvl, lines: [] }; } else cur.lines.push(ln);
+  }
+  secs.push(cur);
+  const faq = [];
+  for (const s of secs) {                                          // question headings with their answer
+    if (s.t && s.lines.length && (/\?\s*$/.test(s.t) || /^(q\.?\s*)?\d{1,2}[.)]\s*\S/i.test(s.t))) {
+      const a = s.lines.map(l => plain(l.k === 'tr' ? l.cells.join(' ') : l.t)).filter(x => x && !BOILER.test(x)).join(' ').replace(BUL, '').slice(0, 400);
+      if (a && faq.length < 10) faq.push({ q: s.t.replace(/^(q\.?\s*)?\d{1,2}[.)]\s*/i, '').slice(0, 200), a }); s.k = 'faqq';
+    }
+  }
+  const o = { dates: [], fee: [], extra: [], tables: [], more: [] }; let paymode = [];
+  const hasLink = l => l.k === 'tr' ? l.cells.some(c => c.includes(MA)) : l.t.includes(MA) && !plain(l.t).replace(/click here|watch video|join us|telegram|whatsapp/gi, '').replace(BUL, '').trim();
+  const txt = s => bullets(s.lines.filter(l => l.k !== 'tr' && !hasLink(l)).map(l => plain(l.t)).filter(x => x && !/^(click here|read more|watch video)$/i.test(x)));
+  const rowsOf = s => s.lines.filter(l => l.k === 'tr' && !hasLink(l)).map(l => l.cells.map(plain));
+  const kvOf = s => s.lines.filter(l => !hasLink(l)).map(l => l.k === 'tr' ? [plain(l.cells[0]), l.cells.slice(1).map(plain).filter(Boolean).join(' | ')] : splitKV(plain(l.t))).filter(x => x && x[0] && x[1] && x[0].length <= 70);
+  let short = '', postedTxt = '';
+  for (const s of secs) {
+    const k = s.k, L = txt(s), R = rowsOf(s);
+    if (k === 'skip' || k === 'links' || k === 'faqq' || k === 'faq') continue;
+    if (!s.t) {                                                    // top block: Name of post / Post date / Short information
+      for (const [a, b] of kvOf(s)) {
+        if (/short (information|details?|info)|^about\b|^description$/i.test(a)) short = b.slice(0, 900);
+        else if (/post\s*date|post\s*update|^updated?\b|posted/i.test(a) && !postedTxt) postedTxt = b;
+        else if (/^name of post|^post name$/i.test(a)) continue;
+        else if (!/click here/i.test(b) && o.extra.length < 40) o.extra.push({ label: a.slice(0, 70), value: b.slice(0, 300) });
+      }
+      continue;
+    }
+    if (k === 'dates') { for (const [a, b] of kvOf(s)) if (o.dates.length < 30) o.dates.push({ label: a, value: b.slice(0, 220) }); }
+    else if (k === 'fee') {
+      for (const [a, b] of kvOf(s)) if (!/\bdate\b/i.test(a) && /\d|free|nil|exempt/i.test(b) && !/\bcm\b|meter|\bmin\b|\bsec\b|\bkg\b/i.test(b) && o.fee.length < 14) o.fee.push({ label: a.slice(0, 80), value: b.slice(0, 160) });
+      for (const x of L) if (!splitKV(x) && /fee|pay|payment|online|offline|debit|credit|net banking|challan/i.test(x)) paymode.push(x);
+    }
+    else if (k === 'age') {
+      const t = L.join(' | ');
+      let m = t.match(/min(?:imum)?\.?\s*age[^0-9]{0,14}(\d{1,2})/i); if (m) o.amin = m[1];
+      m = t.match(/max(?:imum)?\.?\s*age[^0-9]{0,14}(\d{1,2})/i); if (m) o.amax = m[1];
+      if (!o.amin && !o.amax) { m = t.match(/(\d{2})\s*(?:to|-|–)\s*(\d{2})\s*(?:years?|yrs?)/i); if (m) { o.amin = m[1]; o.amax = m[2]; } }
+      const rx = L.filter(x => /relax/i.test(x)); if (rx.length) o.relax = rx.join(' ').slice(0, 300);
+      const on = L.filter(x => /as on|cut.?off/i.test(x)); if (on.length) o.ageNote = on[0].slice(0, 160);
+      if (L.length) o.age = L.filter(x => !/relax/i.test(x)).join(' | ').slice(0, 220) || o.age;
+      const tb = tableOf(s.t, R); if (tb) o.tables.push(tb);
+    }
+    else if (k === 'vac') {
+      const p = parsePosts(s); if (p.posts.length) o.posts = p.posts; if (p.catvac) o.catvac = p.catvac; if (p.vac) o.vacancies = p.vac;
+      if (!p.posts.length && L.length && !o.more.some(m => m.t === s.t) && o.more.length < 12) o.more.push({ t: s.t.slice(0, 90), l: L.slice(0, 20).map(x => x.slice(0, 300)) });
+    }
+    else if (k === 'elig') { if (L.length) { o.eligList = L.slice(0, 14).map(x => x.slice(0, 300)); o.qualification = L.join(' ').slice(0, 450); } const tb = tableOf(s.t, R); if (tb) o.tables.push(tb); }
+    else if (k === 'sel') { if (L.length) o.selection = L.join(' -> ').slice(0, 450); const tb = tableOf(s.t, R); if (tb) o.tables.push(tb); }
+    else if (k === 'pat') { if (L.length) o.pattern = L.slice(0, 16).map(x => x.slice(0, 300)); const tb = tableOf(s.t, R); if (tb) o.tables.push(tb); }
+    else if (k === 'sal') { if (L.length) o.salary = L.join(' | ').slice(0, 240); const tb = tableOf(s.t, R); if (tb) o.tables.push(tb); }
+    else if (k === 'phys') { const tb = tableOf(s.t, R); if (tb) o.tables.push(tb); if (L.length && o.more.length < 12) o.more.push({ t: s.t.slice(0, 90), l: L.slice(0, 20).map(x => x.slice(0, 300)) }); }
+    else if (k === 'docs') { if (L.length) o.docs = L.slice(0, 24).map(x => x.slice(0, 200)); }
+    else if (k === 'how') { if (L.length) o.howto = L.slice(0, 16).map(x => x.slice(0, 300)); }
+    else if (k === 'ins') { if (L.length) o.instr = L.slice(0, 16).map(x => x.slice(0, 300)); }
+    else {                                                         // any other section is kept as it is on the source page
+      const kvs = R.length && R.every(r => r.length === 2) && R.length <= 25;
+      if (kvs) R.forEach(r => { if (r[0] && r[1] && !/click here/i.test(r[1]) && o.extra.length < 40) o.extra.push({ label: r[0].slice(0, 70), value: r[1].slice(0, 300) }); });
+      else { const tb = tableOf(s.t, R); if (tb && o.tables.length < 8) o.tables.push(tb); }
+      if (L.length && o.more.length < 12 && !/^click here$/i.test(s.t)) o.more.push({ t: s.t.slice(0, 90), l: L.slice(0, 20).map(x => x.slice(0, 300)) });
+    }
+  }
+  if (!o.posts || !o.posts.length) { const p = parsePosts({ t: '', lines: lines.filter(l => l.k === 'tr' && !l.cells.some(c => c.includes(MA))) }); if (p.posts.length) { o.posts = p.posts; if (!o.vacancies && p.vac) o.vacancies = p.vac; } if (p.catvac && !o.catvac) o.catvac = p.catvac; }
+  if (paymode.length) o.paymode = paymode.join(' ').slice(0, 220);
+  /* ---- fallback: plain "label : value" facts anywhere on the page ---- */
+  const kv = [];
+  for (const ln of lines) {
+    if (ln.k === 'tr') { if (ln.cells.some(c => c.includes(MA))) continue; const c = ln.cells.map(plain); if (c.length >= 2 && c[0] && c[0].length < 70 && !/click here/i.test(c.slice(1).join(' '))) kv.push([c[0].replace(/[:\-–]+$/, '').trim(), c.slice(1).filter(Boolean).join(' | ')]); }
+    else if (ln.k !== 'h' && !ln.t.includes(MA)) { const x = splitKV(plain(ln.t)); if (x && x[0].length <= 55 && /^[A-Za-z]/.test(x[0])) kv.push(x); }
+  }
+  const pick = (re, val) => kv.filter(([k, v]) => re.test(k) && (!val || val.test(v))).map(([k, v]) => ({ label: k, value: v.slice(0, 220) }));
+  const uniq = a => { const s = new Set(); return a.filter(x => { const k = x.label.toLowerCase() + x.value; return s.has(k) ? 0 : s.add(k); }); };
+  const first = re => (pick(re)[0] || {}).value || '';
+  const dates = uniq((o.dates.length ? o.dates : kv.filter(([k, v]) => isDate(k, v) && !/click here/i.test(v) && !NOD.test(k) && v.length <= 160).map(([k, v]) => ({ label: k, value: v.slice(0, 220) }))).filter(r => !NOD.test(r.label))).slice(0, 36);
+  const fee = o.fee.length ? uniq(o.fee) : uniq(pick(/fee|general|obc|\bsc\b|\bst\b|ews|female|pwd|\bph\b/i, /₹|rs\.?|\d|nil|free/i).filter(r => !/date|last|height|chest|weight|race|jump|run/i.test(r.label) && !/\bcm\b|meter|\bmin\b|\bsec\b|\bkg\b/i.test(r.value))).slice(0, 12);
+  const ageKv = kv.filter(([k, v]) => /\bage\b/i.test(k) && !/calculat|tool|check|click|relax/i.test(k) && /\d/.test(v))[0];
+  const vacF = first(/total (post|vacanc)|^vacanc|no\.? of post/i);
+  /* ---- posted time: the page's own "Post Date / Update" ---- */
+  const meta = p => { const m = html.match(new RegExp('<meta[^>]+(?:property|name)=["\']' + p + '["\'][^>]*content=["\']([^"\']+)["\']', 'i')) || html.match(new RegExp('<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\']' + p + '["\']', 'i')); return m ? m[1] : ''; };
+  let posted = parsePosted(postedTxt) || postedFrom(kv);
+  if (!posted) { const d = new Date(meta('article:modified_time') || meta('article:published_time')); if (!isNaN(d) && d.getFullYear() > 2014 && d < new Date(Date.now() + 36e5 * 30)) posted = d.toISOString(); }
+  /* ---- links: title = the row / list text in front of the link, or the heading above it ---- */
+  const links = [], seen = new Set();
+  let skipNow = false;
+  const secOfLine = new Map(); secs.forEach(s => s.lines.forEach(l => secOfLine.set(l, s)));
+  lines.forEach((ln, i) => {
+    const sec = secOfLine.get(ln); if (sec && (sec.k === 'skip' || sec.k === 'faqq')) return;
+    const parts = ln.k === 'tr' ? ln.cells.map((c, j) => ({ c, j })) : [{ c: ln.t, j: 0 }];
+    for (const { c, j } of parts) for (const m of c.matchAll(LRE())) {
+      const url = decodeUrl(m[2]), h = host(url), raw = m[1].trim();
+      if (!/^https?:\/\//i.test(url) || !h || BADH.test(h) || /generatepress|gravatar/i.test(h)) continue;
+      if (AGG.test(h) && !isPdf(url)) continue;
+      if (h === ph && !isPdf(url)) continue;
+      let ctx = '', note = '';
+      const before = plain(c.slice(0, m.index)), after = plain(c.slice(m.index + m[0].length));
+      if (ln.k === 'tr' && ln.cells.length >= 2 && j > 0) { ctx = cleanLabel(plain(ln.cells[0]).slice(0, 150)); note = findNote(after + ' ' + ln.cells.slice(j + 1).map(plain).join(' ')); }
+      else {
+        ctx = cleanLabel(before.replace(BUL, '').replace(/[\s·:|]+$/, '').slice(-150));
+        note = findNote(after);
+        if (!ctx || isGenLabel(ctx) && !before) { for (let q = i - 1; q >= 0 && q >= i - 3; q--) { const p = lines[q]; if (p.k === 'tr' || p.t.includes(MA)) break; const pt = plain(p.t); if (pt && pt.length <= 140) { ctx = cleanLabel(pt.replace(BUL, '')); break; } } }
+      }
+      if (!note) { const nx = lines[i + 1]; if (nx && nx.k !== 'tr' && !nx.t.includes(MA)) note = findNote(plain(nx.t)); }
+      const text = cleanLabel(raw);
+      const bare = x => { const q = cleanLabel(x); return !q || /^(click|here|link|download|view|open|get|check|go|visit|pdf|more|read more|watch video)$/i.test(q); };
+      const own = text && !bare(raw) && !LANG.test(text), rowT = ctx && !bare(ctx) && !LANG.test(ctx);
+      let label;
+      if (own && !(rowT && GEN.test(text) && ctx.length > text.length)) label = text;
+      else if (rowT) label = LANG.test(text) && text ? ctx + ' (' + text + ')' : ctx;
+      else label = text || raw;
+      label = label.slice(0, 150).trim();
+      const t = (label + ' ' + raw).toLowerCase();
+      const kd = /city|intimation|slip/.test(t) ? 'city' : /answer key|response sheet|objection/.test(t) ? 'key' : /admit|hall ticket|call letter/.test(t) ? 'admit'
+        : /cut ?off/.test(t) ? 'cutoff' : /result|score|merit/.test(t) ? 'result' : /correction|edit form|modif/.test(t) ? 'correction' : /fee|payment|challan/.test(t) ? 'pay'
+        : /status/.test(t) ? 'status' : /login|candidate/.test(t) ? 'login' : /apply|registration|register|online form/.test(t) ? 'apply'
+        : /syllabus|pattern/.test(t) ? 'syllabus' : /notif|notice|advertis|advt|brochure|bulletin/.test(t) || isPdf(url) ? 'notice' : 'site';
+      if (!label || JK.test(label)) continue;
+      const key = url + '|' + label.toLowerCase(); if (seen.has(key)) continue; seen.add(key);
+      const lk = { label, text: raw, url, kind: kd, official: OFFICIAL.test(h) && !AGG.test(h), c: 1 }; if (note) lk.note = note; links.push(lk);
+    }
+  });
+  const res = {
+    short, vacancies: o.vacancies || vacF, salary: o.salary || (() => { const v = first(/\b(pay scale|salary|stipend|pay level)\b/i); return SD.test(v) && !/₹|rs\b|level|pay/i.test(v) ? '' : v; })(),
+    age: o.age || (ageKv ? ageKv[1].slice(0, 220) : ''), amin: o.amin || '', amax: o.amax || '', relax: o.relax || '', ageNote: o.ageNote || '',
+    qualification: o.qualification || first(/qualification|eligib|education/i), eligList: o.eligList || [], selection: o.selection || first(/selection|mode of/i),
+    pattern: o.pattern || [], docs: o.docs || [], howto: o.howto || [], instr: o.instr || [], paymode: o.paymode || '',
+    dates, fee, extra: uniq(o.extra).slice(0, 40), tables: o.tables.slice(0, 8), more: o.more, faq,
+    links: dedupeLinks(links).slice(0, 120), posts: o.posts || [], catvac: o.catvac || null, posted
+  };
+  return derive(res);
+}
+
+
+return {extract:extract,derive:derive};
+})();
+</script>
+<script>
 (function(){
 var P={bank:'M3 21h18M5 21V10m14 11V10M9 21V10m6 11V10M2 10l10-6 10 6z',file:'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6',id:'M3 6h18v12H3zM8 12a2 2 0 1 0 .01 0M5.5 16.5c.5-1.5 1.5-2 2.5-2s2 .5 2.5 2M14 10h4M14 14h4',chart:'M4 20V10M10 20V4M16 20v-7M22 20H2',key:'M15 7a4 4 0 1 1-3.9 4.9L3 20v-3l2-2h2v-2l2.4-2.4A4 4 0 0 1 15 7zM16 9h.01',cap:'M22 10L12 5 2 10l10 5 10-5zM6 12v5c3 2 9 2 12 0v-5',book:'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5',star:'M12 2l3 7 7 .6-5.3 4.7 1.6 7.2L12 17.8 5.7 21.5l1.6-7.2L2 9.6 9 9z',search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',refresh:'M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 15-3.4L23 10M1 14l4.5 4.4A9 9 0 0 0 20.5 15',sun:'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4',moon:'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',ext:'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3',cal:'M3 5h18v16H3zM16 3v4M8 3v4M3 10h18',clock:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',wallet:'M3 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l2-3h12v3M16 14h2',user:'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',brief:'M3 7h18v13H3zM8 7V4h8v3M3 13h18',check:'M20 6L9 17l-5-5',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',lock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',pin:'M12 22s8-7 8-13a8 8 0 1 0-16 0c0 6 8 13 8 13zM12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',edit:'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',globe:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20z',shield:'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4',tools:'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z',share:'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',hour:'M6 2h12M6 22h12M7 2v4l5 6-5 6v4M17 2v4l-5 6 5 6v4',layers:'M12 2l10 5-10 5L2 7zM2 17l10 5 10-5M2 12l10 5 10-5',users:'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',compass:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM16 8l-2 6-6 2 2-6z',alert:'M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01',down:'M12 5v14M5 12l7 7 7-7',up:'M12 19V5M5 12l7-7 7 7',x:'M18 6L6 18M6 6l12 12',link:'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1',send:'M22 2L11 13M22 2l-7 20-4-9-9-4z',trend:'M23 6l-9.5 9.5-5-5L1 18M17 6h6v6',info:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01',home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',grid:'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z'};
 var sp='<svg width="0" height="0" style="position:absolute" aria-hidden="true">';for(var k in P)sp+='<symbol id="i-'+k+'" viewBox="0 0 24 24"><path d="'+P[k]+'"/></symbol>';
@@ -791,6 +1147,19 @@ function cleanT(s){return String(s).replace(/\(?\s*link\s*(?:will\s*be\s*)?activ
 var TGEN=/^(click( here| below)?|here|link|download( link| here)?|view|open|visit|get|check|go|direct link)$/i;
 function isGen(s){return!s||s.length<3||TGEN.test(s.replace(/[^a-z ]/gi,'').trim())}
 function lnote(l){var v=[];Object.keys(l).forEach(function(k){var t=lstr(l[k]);if(t)v.push(t)});var m=/link\s*(?:will\s*be\s*)?active(?:\s*(?:on|from|date|after))?\s*[:\-\u2013\u2014]?\s*([^|\n(]{3,40})/i.exec(v.join(' | '));if(!m)return null;return{txt:m[1].replace(/[\s.,;:\-\u2013]+$/,'').trim(),date:pd(m[1])}}
+var CAN={apply:'Apply Online',login:'Login / Registration',pay:'Pay Application Fee',status:'Check Application Status',correction:'Edit / Correction Form',city:'Check Exam City',admit:'Download Admit Card',key:'Download Answer Key',result:'Download Result',cutoff:'Download Cutoff Marks',notice:'Download Official Notification',syllabus:'Download Syllabus',site:'Official Website'};
+var TMAP={'result':'Check Result','results':'Check Result','view result':'Check Result','check result':'Check Result','notification':'Download Official Notification','official notification':'Download Official Notification','notice':'Download Notice','website':'Official Website','visit website':'Official Website','official site':'Official Website','official website':'Official Website','apply':'Apply Online','apply now':'Apply Online','apply here':'Apply Online','login':'Login / Registration','registration':'Login / Registration','download':'Download PDF','download pdf':'Download PDF','open pdf':'Download PDF','view pdf':'Download PDF','pdf':'Download PDF','download link':'Download Link'};
+var DOMT=/^(https?:\/\/)?(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i,TGEN2=/^(click( here| below)?|here|link|view|open|visit|get|check|go|direct link|read more|more|official link|related link|hindi|english|server ?[\divx]*|link ?-? ?\d+|option ?\d+|mirror ?\d*)$/i,ACT=/\b(download|apply|check|view|login|log in|register|registration|result|admit|hall ticket|notice|notification|syllabus|answer key|status|form|correction|edit|fee|payment|pay|mock|city|slip|cut ?off|merit|score|brochure|advertisement|advt|walk-in|details|pdf|marksheet|certificate|interview|schedule|date|list|counselling|vacancy)\b/i;
+function capw(w){return w.replace(/\b[a-z]/g,function(c){return c.toUpperCase()})}
+/* the title of a link is always what it does (Download Admit Card, Check Result ...), never a website name */
+function finalTitle(r){
+  var n=String(r.name||'').replace(/\s*[\u2013\u2014-]\s*(?:[a-z0-9-]+\.)+[a-z]{2,}\b.*$/i,'').replace(/\s+here$/i,'').replace(/\s+/g,' ').trim(),lg=(/\b(hindi|english)\b/i.exec(n)||[])[1],key=n.toLowerCase().replace(/[^a-z ]/g,'').trim();
+  if(!n||DOMT.test(n)||/\b[a-z0-9-]+(\.[a-z0-9-]+)*\.(gov|nic|ac|org|co|com|in|edu|net|res)\b/i.test(n)||TGEN2.test(key)||/^(official|related) link/i.test(n)||/link\s*(will\s*be\s*)?activ|coming soon|not (yet )?available|will be (activated|available|updated)|^soon$/i.test(n)){n=(r.k==='site'&&/\.(pdf|docx?|xlsx?)(\?|#|$)/i.test(r.url))?'Download PDF':(CAN[r.k]||'Official Website');if(lg)n+=' ('+capw(lg.toLowerCase())+')'}
+  else if(TMAP[key])n=TMAP[key];
+  else if(/\bofficial (website|site|portal)$/i.test(n)||/^official\b.*\b(website|site|portal)$/i.test(n))n='Official Website';
+  else if(r.k==='site'&&!ACT.test(n))n='Official Website';
+  n=n.replace(/^for\s+/i,'');
+  return n.charAt(0).toUpperCase()+n.slice(1)}
 function linkSet(x){var raw=[],su={},SH={};
   [x.source].concat(x.sources||[]).forEach(function(q){if(q&&q.url&&q.url!=='#'){var hh=hostOf(q.url);if(hh)SH[hh]=1}});
   (x.links||[]).forEach(function(l){
@@ -802,8 +1171,9 @@ function linkSet(x){var raw=[],su={},SH={};
     var k=infer(LB[l.kind]?l.kind:'site',tx||all);
     if(AGG.test(h)&&k!=='notice')return;
     raw.push({k:k,name:tx,host:h,url:l.url,off:l.official,nt:lnote(l)})});
-  raw.forEach(function(r){if(/^(download|open|view)( the)? pdf$|^pdf$/i.test(r.name||'')){var n3=nm(r.url);if(n3&&n3.length>3)r.name+=' \u2013 '+n3}});
-  raw.forEach(function(r){if(r.name)return;if(r.k!=='site')r.name=FT[r.k];else if(/\.(pdf|docx?|xlsx?)(\?|#|$)/i.test(r.url)){var n2=nm(r.url);r.name='Download PDF'+(n2&&n2.length>3?' \u2013 '+n2:'')}else r.name=(r.off?'Official Link':'Related Link')+' \u2013 '+r.host});
+  raw.forEach(function(r){r.name=finalTitle(r)});
+  var cnt={},GN=/^(official website|download pdf|download link)$/i;raw=raw.filter(function(r){var k=r.name.toLowerCase();cnt[k]=(cnt[k]||0)+1;return!(GN.test(r.name)&&cnt[k]>4)});
+  cnt={};raw.forEach(function(r){var k=r.name.toLowerCase();cnt[k]=(cnt[k]||0)+1;if(cnt[k]>1)r.name+=' ('+cnt[k]+')'});
   return raw}
 var SD=/\b\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}\b|\b\d{1,2}(?:st|nd|rd|th)?[\s\-.,]*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s\-.,]+\d{1,2}(?:st|nd|rd|th)?[\s,.\-]*\d{4}\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,.\-]+\d{4}\b/i,DL=/date|begin|start|last|closing|deadline|exam|admit|hall ticket|result|correction|payment|schedule|release|declared|interview|verification|upload|window|opening|merit|answer key|objection/i,ND=/\b(post|posts|vacanc\w*|total|name|age|qualif\w*|salary|pay scale|eligib\w*|category|gen|general|obc|ews|sc|st|female|pwd|fee)\b/i,BADR=/calculat|\btools?\b/i,NOTEXAM=/post(ed)?[\s_-]*(date|time|on)|posted|updated|published|added|created|uploaded|modified|notification date|advt date|advertisement date|released on/i,EXAMREL=/exam|test|admit|hall ticket|result|answer|key|objection|correction|fee|payment|form|apply|application|registration|last|start|begin|open|clos|deadline|interview|verification|physical|document|merit|counsel|city|slip|schedule|cut ?off|mains|prelim|cbt|typing|skill|medical|upload|window|release|declar|dv\b/i;
 function sane(x){var cl=function(a){return(a||[]).filter(function(r){return r&&r.label&&r.value&&!BADR.test(r.label)&&!SOC.test(r.label+' '+r.value)&&!SRCN.test(r.label+' '+r.value)&&!/^\s*click( here)?\s*$/i.test(r.value)})};
@@ -887,7 +1257,7 @@ function exDraw(){var dd=tab==='docs',S=dd?DX:EX,q=($('eq').value||'').trim().to
   $('evh').textContent=dd?'Essential government documents and certificates – official portals':'Official websites of all exams and entrances in one place';
   $('evp').textContent=dd?'Aadhaar, PAN, DigiLocker, caste / income certificate, voter ID, passport and form-filling tools – all with direct official links.':'TET, SSC, Railway, Bank, UPSC, PSC, Police, Defence, Entrance, Board and PSU – the direct official portal for every exam. Tap “Updates” to see the latest notification, admit card and result for that exam.';
   $('eq').placeholder=dd?'Search a document (e.g. Aadhaar, Caste)…':'Search an exam (e.g. CTET, UPTET, NEET)…';
-  S.forEach(function(g){var L=g.l.filter(function(e){return!q||e.n.toLowerCase().indexOf(q)>-1||g.g.toLowerCase().indexOf(q)>-1});if(!L.length)return;h+='<div class="bx"><div class="bxh" style="background:var(--grad)">'+I(g.ic)+esc(g.g)+'<em>'+L.length+'</em></div>'+'<table class="il"><tbody>'+L.map(function(e){return'<tr><td class="ilt">'+esc(e.n)+'<small>'+esc(hostOf(e.u))+'</small></td><td class="ilc"><a href="'+esc(e.u)+'" target="_blank" rel="noopener nofollow" aria-label="'+esc(e.n)+'">Click Here</a>'+(dd?'':'<button class="ilb2" type="button" data-ex="'+esc(e.n)+'">Updates</button>')+'</td></tr>'}).join('')+'</tbody></table></div>'});
+  S.forEach(function(g){var L=g.l.filter(function(e){return!q||e.n.toLowerCase().indexOf(q)>-1||g.g.toLowerCase().indexOf(q)>-1});if(!L.length)return;h+='<div class="bx"><div class="bxh" style="background:var(--grad)">'+I(g.ic)+esc(g.g)+'<em>'+L.length+'</em></div>'+'<table class="il"><tbody>'+L.map(function(e){return'<tr><td class="ilt">'+esc(e.n)+'</td><td class="ilc"><a href="'+esc(e.u)+'" target="_blank" rel="noopener nofollow" aria-label="'+esc(e.n)+'">Click Here</a>'+(dd?'':'<button class="ilb2" type="button" data-ex="'+esc(e.n)+'">Updates</button>')+'</td></tr>'}).join('')+'</tbody></table></div>'});
   $('exl').innerHTML=h||'<div class="empty" style="grid-column:1/-1">No results found.</div>'}
 function draw(){
   var ex=tab==='exams'||tab==='docs';document.body.dataset.v='list';$('ev').hidden=!ex;$('lv').hidden=ex;
@@ -981,9 +1351,26 @@ var GUIDE={
 };
 var BT={apply:'Apply Online',pay:'Pay Fee',login:'Login',status:'Check Status',correction:'Edit Form',city:'Check Exam City',admit:'Download Admit Card',key:'Download Answer Key',result:'Check Result',cutoff:'View Cutoff',notice:'Open Notification',syllabus:'View Syllabus',site:'Visit Website'};
 var TG={apply:'Apply',pay:'Fee Payment',login:'Login',status:'App. Status',correction:'Correction',city:'Exam City',admit:'Admit Card',key:'Answer Key',result:'Result',cutoff:'Cutoff',notice:'Notification',syllabus:'Syllabus',site:'Website'};
+var LIVE={},LIVEBUSY={},LIVEFAIL={};
+var PROXY=[function(u){return'https://api.allorigins.win/raw?url='+encodeURIComponent(u)},function(u){return'https://corsproxy.io/?'+encodeURIComponent(u)},function(u){return'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)}];
+function fillScore(x){var s0=std(x);return((Object.keys(s0.o).length>=2||x.dates.length>=2)?1:0)+((x.links&&x.links.length)?1:0)+((x.vacancies||(x.posts&&x.posts.length))?1:0)+((x.age||x.amin||x.amax)?1:0)+((x.fee&&x.fee.length)?1:0)+((x.qualification||(x.eligList&&x.eligList.length))?1:0)}
+function needLive(x){return!!(window.__shX&&srcU(x)&&!(x.v>=7)&&!x._live&&fillScore(x)<4)}
+function proxyGet(u,i){if(i>=PROXY.length)return Promise.reject(new Error('no proxy'));var c=window.AbortController?new AbortController():null,t=setTimeout(function(){if(c)c.abort()},14000);
+  return window.__shRaw(PROXY[i](u),{cache:'no-store',signal:c?c.signal:undefined}).then(function(r){clearTimeout(t);if(!r.ok)throw 0;return r.text()}).then(function(h){if(!h||h.length<800||!/<(h[1-6]|table|li|p)\b/i.test(h))throw 0;return h}).catch(function(){clearTimeout(t);return proxyGet(u,i+1)})}
+function applyLive(x,ex){
+  ['dates','fee'].forEach(function(k){if(ex[k]&&ex[k].length)x[k]=ex[k]});
+  ['vacancies','salary','age','qualification','selection','short','paymode','relax','ageNote','amin','amax'].forEach(function(k){if(ex[k])x[k]=ex[k]});
+  ['eligList','pattern','docs','howto','instr','extra','tables','more','faq','posts','links'].forEach(function(k){if(ex[k]&&ex[k].length)x[k]=ex[k]});
+  if(ex.catvac)x.catvac=ex.catvac;x._s=null;sane(x);x._live=1}
+function liveFill(x){
+  if(!needLive(x)||LIVEBUSY[x.id]||LIVEFAIL[x.id])return;LIVEBUSY[x.id]=1;toast('Loading complete details from the source\u2026',15000);
+  proxyGet(srcU(x),0).then(function(h){var ex=window.__shX.extract(h,srcU(x));if(!(ex.dates.length||ex.links.length||ex.posts.length||ex.eligList.length))throw 0;LIVE[x.id]=ex;applyLive(x,ex);
+    if($('ov').classList.contains('on')&&location.hash==='#post-'+x.id){var st=$('sh').scrollTop;render(x);$('sh').scrollTop=st}toast('\u2713 Complete details loaded from the source',3500)})
+  .catch(function(){LIVEFAIL[x.id]=1;toast('Could not load more details right now. Use \u201cOpen full details at source\u201d.',4500)}).then(function(){delete LIVEBUSY[x.id]})}
 function open(id){
   var x=everything().filter(function(i){return i.id===id})[0];if(!x)return;
-  try{render(x)}catch(err){
+  if(LIVE[id]&&!x._live){try{applyLive(x,LIVE[id])}catch(e0){}}
+  try{render(x);liveFill(x)}catch(err){
     try{console.error(err)}catch(e2){}
     $('sh').innerHTML='<div class="dh"><nav class="dn"></nav><button class="btn" id="cl" aria-label="Close">'+I('x')+'<span class="ct">Close</span></button></div><article class="dp"><h1>'+esc(x.title)+'</h1><p class="si">This page could not be displayed completely. Please close it and open it again.</p></article>';
     $('ov').classList.add('on','full');document.body.classList.add('lock');$('cl').onclick=close}}
@@ -1058,8 +1445,7 @@ function render(x){
   var lt='';
   if(L.length){lt='<table class="il"><thead><tr><th colspan="2">IMPORTANT LINKS</th></tr></thead><tbody>'+L.map(function(r){
       var nt='';if(r.nt){if(r.nt.date){if(r.nt.date>today())nt='<span class="iln">Link Active '+esc(r.nt.date.toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}))+'</span>'}else if(r.nt.txt&&r.nt.txt.length<32)nt='<span class="iln">Link Active '+esc(r.nt.txt)+'</span>'}
-      var sm=(r.off?'<b>Official</b>':'')+(r.name.indexOf(r.host)>=0||!r.host?'':(r.off?' \u00b7 ':'')+esc(r.host));
-      return'<tr><td class="ilt">'+esc(r.name)+(sm?'<small>'+sm+'</small>':'')+'</td><td class="ilc"><a href="'+esc(r.url)+'" target="_blank" rel="noopener nofollow" aria-label="'+esc(r.name)+'">Click Here</a>'+nt+'</td></tr>'}).join('')+'</tbody></table>'}
+      return'<tr><td class="ilt">'+esc(r.name)+'</td><td class="ilc"><a href="'+esc(r.url)+'" target="_blank" rel="noopener nofollow" aria-label="'+esc(r.name)+'">Click Here</a>'+nt+'</td></tr>'}).join('')+'</tbody></table>'}
   if(lt){SC.push(['d-links','Important Links']);h+='<section class="sec ils" id="d-links">'+lt+'</section>'}
   else h+=S('d-links','Important Links','link','<p>No direct link is available yet. New links appear here automatically as soon as they are published.</p>'+(srcU(x)?'<p><a class="lb" href="'+esc(srcU(x))+'" target="_blank" rel="noopener nofollow">Open full details at source</a></p>':''));
   /* instructions / more */
