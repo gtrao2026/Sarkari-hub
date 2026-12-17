@@ -567,17 +567,8 @@ html[data-vm=m] #fa span{display:none}
     });
     var seen = {};
     o = o.filter(function (x) { if (seen[x.id]) return false; seen[x.id] = 1; return true; });
-    var now = Date.now();
-    function best(f) {
-      var b = -1;
-      o.forEach(function (x, i) {
-        if (f(x) && T1.test(x.title) && now - new Date(x.posted) < 45 * 864e5 && (b < 0 || String(x.posted) > String(o[b].posted))) b = i;
-      });
-      return b;
-    }
-    var pick = [best(function (x) { return n !== 'admit' || !CITY.test(x.title); }), n === 'admit' ? best(function (x) { return CITY.test(x.title); }) : -1]
-      .filter(function (i, j, r) { return i >= 0 && r.indexOf(i) === j; }).map(function (i) { return o[i]; });
-    return pick.concat(o.filter(function (x) { return pick.indexOf(x) < 0; }));
+    o.sort(function (a, b) { return String(b.posted).localeCompare(String(a.posted)) || String(b.updated || '').localeCompare(String(a.updated || '')); });
+    return o;
   }
 
   /* safe server fetch: timeout + retry, never throws. Normal refresh = conditional request (304, almost no data); Fetch All = full reload */
@@ -589,15 +580,46 @@ html[data-vm=m] #fa span{display:none}
       .then(function (x) { clearTimeout(t); if (!x.ok) throw 0; var fc = x.headers.get('x-sh-cache') === '1'; return x.json().then(function (j) { return { j: j, fc: fc }; }); })
       .catch(function () { clearTimeout(t); return r ? getJ(u, r - 1) : null; });
   }
+  /* IndexedDB copy of every feed: shown instantly, used when the server is down or sends fewer items, so nothing ever disappears */
+  var IDBP = null;
+  function idb() {
+    if (IDBP) return IDBP;
+    IDBP = new Promise(function (res) {
+      try { var q = indexedDB.open('sarkari-hub', 1); q.onupgradeneeded = function () { q.result.createObjectStore('feeds'); }; q.onsuccess = function () { res(q.result); }; q.onerror = q.onblocked = function () { res(null); }; } catch (e) { res(null); }
+    });
+    return IDBP;
+  }
+  function idbGet(k) {
+    return idb().then(function (d) {
+      if (!d) return null;
+      return new Promise(function (res) { try { var r = d.transaction('feeds').objectStore('feeds').get(k); r.onsuccess = function () { try { res(r.result ? JSON.parse(r.result) : null); } catch (e) { res(null); } }; r.onerror = function () { res(null); }; } catch (e) { res(null); } });
+    });
+  }
+  function idbSet(k, str) { idb().then(function (d) { if (d) try { d.transaction('feeds', 'readwrite').objectStore('feeds').put(str, k); } catch (e) {} }); }
+  window.__shIdbGet = idbGet;
+  function byNew(a, b) { return String(b.posted).localeCompare(String(a.posted)) || String(b.updated || '').localeCompare(String(a.updated || '')); }
+  function union(fresh, old) {
+    var m = {}, out = fresh.slice(), cut = Date.now() - 400 * 864e5;
+    fresh.forEach(function (x) { m[x.id] = 1; });
+    (old || []).forEach(function (x) { if (x && x.id && !m[x.id] && (x.seed || new Date(x.posted) > cut)) out.push(x); });
+    return out.sort(byNew).slice(0, 1500);
+  }
   function load(n) {
-    return getJ('data/' + n + '.json', 1).then(function (R) {
-      if (!R || !R.j || !Array.isArray(R.j.items)) throw new Error('no data');
-      window.__shSrc[n] = R.fc ? 'cache' : 'live';  /* 'cache' = the server could not be reached, the offline copy was used */
-      return { updated: R.j.updated || '', items: fix(R.j.items, n) };
+    return Promise.all([getJ('data/' + n + '.json', 1), idbGet('feed:' + n)]).then(function (R) {
+      var net = R[0], c = R[1];
+      if (net && net.j && Array.isArray(net.j.items)) {
+        var fresh = fix(net.j.items, n), items = (c && c.items && c.items.length && fresh.length < c.items.length * 0.9) ? union(fresh, c.items) : fresh;
+        window.__shSrc[n] = net.fc ? 'cache' : 'live';  /* 'cache' = the server could not be reached, the offline copy was used */
+        var o = { updated: net.j.updated || '', items: items };
+        try { idbSet('feed:' + n, JSON.stringify(o)); } catch (e) {}
+        return o;
+      }
+      if (c && c.items && c.items.length) { window.__shSrc[n] = 'cache'; return c; }
+      throw new Error('no data');
     });
   }
   window.fetch = function (u, o) {
-    var m = /^(?:\.\/)?data\/(jobs|admit|results|answerkey|admission|syllabus)\.json/.exec(typeof u === 'string' ? u : '');
+    var m = /^(?:\.\/)?data\/(jobs|admit|results|answerkey|admission|syllabus|yojana)\.json/.exec(typeof u === 'string' ? u : '');
     if (!m) return F0(u, o);
     return load(m[1]).then(function (j) { return { ok: true, status: 200, json: function () { return Promise.resolve(j); } }; });
   };
@@ -724,7 +746,7 @@ html[data-vm=m] #fa span{display:none}
   <div class="wrap fg">
     <div class="fcol"><a class="brand" href="#all"><span class="logo"><svg class="i"><use href="#i-bank"/></svg></span><span><b>Sarkari Hub</b><small style="color:#9fb0d3">Government Jobs &amp; Results Portal</small></span></a>
       <p>Latest forms, admit cards, exam city slips, results, answer keys, admissions, syllabus, ITI / 10th pass jobs, outsourcing jobs and essential documents – all with direct official links.</p><span class="live-b"><i></i>Auto-updates every 30 minutes</span></div>
-    <div class="fcol"><h4>Explore</h4><div class="fl2"><a class="fl" href="#all">All</a><a class="fl" href="#jobs">Latest Form</a><a class="fl" href="#admit">Admit Card</a><a class="fl" href="#results">Result</a><a class="fl" href="#key">Answer Key</a><a class="fl" href="#admission">Admission</a><a class="fl" href="#syllabus">Syllabus</a><a class="fl" href="#iti">10th / ITI Pass</a><a class="fl" href="#outsrc">Outsourcing</a><a class="fl" href="#docs">Documents</a></div></div>
+    <div class="fcol"><h4>Explore</h4><div class="fl2"><a class="fl" href="#all">All</a><a class="fl" href="#jobs">Latest Form</a><a class="fl" href="#admit">Admit Card</a><a class="fl" href="#results">Result</a><a class="fl" href="#key">Answer Key</a><a class="fl" href="#admission">Admission</a><a class="fl" href="#syllabus">Syllabus</a><a class="fl" href="#yojana">Sarkari Yojana</a><a class="fl" href="#iti">10th / ITI Pass</a><a class="fl" href="#outsrc">Outsourcing</a><a class="fl" href="#docs">Documents</a></div></div>
     <div class="fcol"><h4>Quick Links</h4><a class="fl" href="#exams">All Exams – Official Sites</a><a class="fl" href="#saved">Saved Updates</a><button class="fl" data-pg="install">Install App</button><button class="fl" data-pg="about">About Us</button><button class="fl" data-pg="disclaimer">Disclaimer</button><button class="fl" data-pg="privacy">Privacy Policy</button></div>
     <div class="fcol"><div class="fcard"><h4>Disclaimer</h4><p>Sarkari Hub is a private information website and is not affiliated with any government department or board. Always confirm dates, fees and eligibility from the official notification before applying.</p></div></div>
   </div>
@@ -788,7 +810,9 @@ const kind = t => /answer key|response sheet|objection/i.test(t) ? 'answerkey'
   : /admit card|hall ticket|call letter|city (intimation|slip)|exam city/i.test(t) ? 'admit'
   : /result|merit list|score ?card|cut ?off/i.test(t) ? 'results'
   : /admission|counsell?ing|entrance|\bcuet\b|\bneet\b|\bjee\b/i.test(t) ? 'admission'
-  : /recruitment|vacanc|online form|apply|notification|bharti|posts?\b/i.test(t) ? 'jobs' : null;
+  : /recruitment|vacanc|bharti/i.test(t) ? 'jobs'
+  : /yojan[ae]|yojna|\bscheme\b|subsid(y|ies)|scholarship|pension|beneficiar|ladli|ladki|\bbima\b|samman|\bawas\b|ration card|labou?r card|e-?shram|kisan/i.test(t) ? 'yojana'
+  : /online form|apply|notification|posts?\b/i.test(t) ? 'jobs' : null;
 
 /* ---------------- date helpers ---------------- */
 const MON = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
@@ -831,6 +855,7 @@ const SEC = [
   ['skip', /related (post|job|update)s?|comments?\b|leave a reply|share (this|on)|follow us|subscribe|you may also|recent posts|popular posts|trademark|copyright|welcome to|mobile app|app\b.*sarkari|sarkari result.{0,3}(android|apple|app)|join (us|our|sarkari|rojgar)|advertis(e|ing)\b|contact us|sponsored|download the (sarkari|rojgar)|^page$|^app$|^follow/i],
   ['links', /important links|useful (important )?links|download links|direct links|quick links/i],
   ['faq', /frequently asked|\bfaqs?\b/i],
+  ['ben', /benefits?\b|features?\b|highlights?|objective|key (features|points)|about (the )?(scheme|yojana)|scheme details?|what is\b/i],
   ['dates', /important dates?|key dates?|exam schedule|^dates?\b|^schedule\b|event dates?/i],
   ['fee', /application fees?|exam fees?|fee details?|fee structure|payment of fee|^fees?\b|fee payment/i],
   ['age', /\bage (limit|details?|criteria|relaxation)\b/i],
@@ -1011,6 +1036,7 @@ function extract(html, pageUrl) {
     else if (k === 'pat') { if (L.length) o.pattern = L.slice(0, 16).map(x => x.slice(0, 300)); const tb = tableOf(s.t, R); if (tb) o.tables.push(tb); }
     else if (k === 'sal') { if (L.length) o.salary = L.join(' | ').slice(0, 240); const tb = tableOf(s.t, R); if (tb) o.tables.push(tb); }
     else if (k === 'phys') { const tb = tableOf(s.t, R); if (tb) o.tables.push(tb); if (L.length && o.more.length < 12) o.more.push({ t: s.t.slice(0, 90), l: L.slice(0, 20).map(x => x.slice(0, 300)) }); }
+    else if (k === 'ben') { if (L.length) o.benefits = L.slice(0, 18).map(x => x.slice(0, 320)); const tb = tableOf(s.t, R); if (tb) o.tables.push(tb); }
     else if (k === 'docs') { if (L.length) o.docs = L.slice(0, 24).map(x => x.slice(0, 200)); }
     else if (k === 'how') { if (L.length) o.howto = L.slice(0, 16).map(x => x.slice(0, 300)); }
     else if (k === 'ins') { if (L.length) o.instr = L.slice(0, 16).map(x => x.slice(0, 300)); }
@@ -1083,7 +1109,7 @@ function extract(html, pageUrl) {
     short, vacancies: o.vacancies || vacF, salary: o.salary || (() => { const v = first(/\b(pay scale|salary|stipend|pay level)\b/i); return SD.test(v) && !/₹|rs\b|level|pay/i.test(v) ? '' : v; })(),
     age: o.age || (ageKv ? ageKv[1].slice(0, 220) : ''), amin: o.amin || '', amax: o.amax || '', relax: o.relax || '', ageNote: o.ageNote || '',
     qualification: o.qualification || first(/qualification|eligib|education/i), eligList: o.eligList || [], selection: o.selection || first(/selection|mode of/i),
-    pattern: o.pattern || [], docs: o.docs || [], howto: o.howto || [], instr: o.instr || [], paymode: o.paymode || '',
+    pattern: o.pattern || [], benefits: o.benefits || [], docs: o.docs || [], howto: o.howto || [], instr: o.instr || [], paymode: o.paymode || '',
     dates, fee, extra: uniq(o.extra).slice(0, 40), tables: o.tables.slice(0, 8), more: o.more, faq,
     links: dedupeLinks(links).slice(0, 120), posts: o.posts || [], catvac: o.catvac || null, posted
   };
@@ -1101,9 +1127,9 @@ var sp='<svg width="0" height="0" style="position:absolute" aria-hidden="true">'
 document.body.insertAdjacentHTML('afterbegin',sp+'</svg>');
 function I(n,c){return'<svg class="i'+(c?' '+c:'')+'"><use href="#i-'+n+'"/></svg>'}
 var $=function(i){return document.getElementById(i)},TOOL='https://pdflytools.github.io/Home/';
-var TABS=[['all','All','layers'],['jobs','Latest Form','file'],['admit','Admit Card','id'],['results','Result','chart'],['key','Answer Key','key'],['admission','Admission','cap'],['syllabus','Syllabus','book'],['iti','10th / ITI Pass','tools'],['outsrc','Outsourcing','users'],['docs','Documents','file']],VIEWS=['all','jobs','admit','results','key','admission','syllabus','iti','outsrc','docs','saved','exams'];
-var FILE={jobs:'jobs',admit:'admit',results:'results',key:'answerkey',admission:'admission',syllabus:'syllabus'},TN={jobs:'Latest Form',admit:'Admit Card',results:'Result',key:'Answer Key',admission:'Admission',syllabus:'Syllabus'};
-var BXC={jobs:'#4338ca',admit:'#0e7490',results:'#047857',key:'#b45309',admission:'#be185d',syllabus:'#0f766e'},BXI={jobs:'file',admit:'id',results:'chart',key:'key',admission:'cap',syllabus:'book'};
+var TABS=[['all','All','layers'],['jobs','Latest Form','file'],['admit','Admit Card','id'],['results','Result','chart'],['key','Answer Key','key'],['admission','Admission','cap'],['syllabus','Syllabus','book'],['yojana','Sarkari Yojana','wallet'],['iti','10th / ITI Pass','tools'],['outsrc','Outsourcing','users'],['docs','Documents','file']],VIEWS=['all','jobs','admit','results','key','admission','syllabus','yojana','iti','outsrc','docs','saved','exams'];
+var FILE={jobs:'jobs',admit:'admit',results:'results',key:'answerkey',admission:'admission',syllabus:'syllabus',yojana:'yojana'},TN={jobs:'Latest Form',admit:'Admit Card',results:'Result',key:'Answer Key',admission:'Admission',syllabus:'Syllabus',yojana:'Sarkari Yojana'};
+var BXC={jobs:'#4338ca',admit:'#0e7490',results:'#047857',key:'#b45309',admission:'#be185d',syllabus:'#0f766e',yojana:'#7c3aed'},BXI={jobs:'file',admit:'id',results:'chart',key:'key',admission:'cap',syllabus:'book',yojana:'wallet'};
 var ADM=[['All',null,''],['Exam City / Slip',/city|intimation|slip/i,'pin'],['Admit Card',/admit card|hall ticket|call letter/i,'id']],CITY=/city|intimation|slip/i;
 var CATS=[['All',null,''],['Last Date Soon','soon','hour'],['Railway',/railway|rrb|rrc|ntpc|group d|alp/i,'trend'],['Bank',/bank|ibps|sbi|rbi|nabard|clerk|\bpo\b/i,'bank'],['SSC',/\bssc\b|cgl|chsl|mts|\bgd\b/i,'file'],['Police / Defence',/police|constable|army|navy|air ?force|agniveer|capf|bsf|crpf|cisf|itbp|nda|cds|\bsi\b/i,'shield'],['Teaching / TET',/teacher|\btet\b|ctet|uptet|kvs|nvs|\bpgt\b|\btgt\b|\bprt\b|professor|lecturer/i,'cap'],['UPSC / PSC',/upsc|\bpsc\b|pcs|bpsc|uppsc|mppsc|rpsc/i,'book'],['Medical',/nurs|medical|aiims|health|\bnhm\b|pharma/i,'user'],['Entrance',/neet|jee|cuet|entrance|\bgate\b|\bcat\b|clat|ugc|\bnet\b|polytechnic/i,'cap']];
 var ITI=/\biti\b|10th|10\+|matric|8th|10 pass|tradesman|apprentice|technician|workshop|\bmts\b|multi.?tasking|peon|driver|constable|group d|lineman|helper|fireman|attendant|trade\b/i,OUTS=/outsourc|contract|temporary|daily wage|samvida|manpower|walk.?in|ad.?hoc|guest|consultant|engagement|part.?time|locum|\bnhm\b|anganwadi|rojgar sahayak|shiksha mitra|fixed term|deputation/i;
@@ -1119,10 +1145,10 @@ var KD=[['start','Form Start Date',function(l){return/begin|start|open|commenc/i
  ['fee','Fee Payment Last Date',function(l){return/(fee|payment).*(date|last)|last.*(fee|payment)|fee payment/i.test(l)}],['corr','Correction Window',function(l){return/correction|edit window|modification/i.test(l)}],
  ['admit','Admit Card Release',function(l){return/admit|hall ticket|call letter/i.test(l)}],['city','Exam City / Slip',function(l){return/\bcity\b|intimation|slip/i.test(l)}],['exam','Exam Date',function(l){return/exam|test|cbt|written|prelim|mains?|schedule/i.test(l)&&!/admit|city|result|answer|fee|last|correction/i.test(l)}],
  ['key','Answer Key Date',function(l){return/answer key|objection|response sheet/i.test(l)}],['result','Result Date',function(l){return/result|merit|score ?card|final list/i.test(l)}],['dv','Document Verification / Interview',function(l){return/document verification|\bdv\b|interview|physical (test|standard)|medical/i.test(l)}]];
-var CORE={jobs:['start','last','fee','admit','exam','result'],admission:['start','last','fee','admit','exam','result'],admit:['admit','city','exam','key','result'],results:['exam','result','dv'],key:['exam','key','result'],syllabus:['exam']};
+var CORE={jobs:['start','last','fee','admit','exam','result'],admission:['start','last','fee','admit','exam','result'],admit:['admit','city','exam','key','result'],results:['exam','result','dv'],key:['exam','key','result'],syllabus:['exam'],yojana:[]};
 var CATF=[['General / UR',/gen|\bur\b|unreserved/i],['OBC',/obc|\bbc\b|ebc/i],['EWS',/ews/i],['SC',/\bsc\b/i],['ST',/\bst\b/i],['Female',/female|women|woman/i],['PwD / PH',/pwd|\bph\b|divyang|disab/i],['Ex-Servicemen',/ex-?service/i]];
 var MN={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11},PAGE=30;
-var DB={jobs:[],admit:[],results:[],key:[],admission:[],syllabus:[]},seen={},tab=(location.hash||'#jobs').slice(1),cat=0,shown=PAGE,saved={},TOP={};
+var DB={jobs:[],admit:[],results:[],key:[],admission:[],syllabus:[],yojana:[]},seen={},tab=(location.hash||'#jobs').slice(1),cat=0,shown=PAGE,saved={},TOP={};
 try{saved=JSON.parse(localStorage.getItem('sh_saved')||'{}')}catch(e){}
 if(VIEWS.indexOf(tab)<0)tab='jobs';
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -1136,6 +1162,8 @@ function std(x){if(x._s)return x._s;var o={},rest=[];(x.dates||[]).forEach(funct
   return x._s={o:o,rest:rest}}
 function left(x){var v=std(x).o.last,d=v&&pd(v);return d?Math.ceil((d-today())/864e5):null}
 function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return''}}
+function quickFacts(x,org){var T=String(x.title),f=[],m;f.push({label:'Organization / Department',value:org});if((m=/advt\.?\s*(?:no\.?)?\s*[:\-]?\s*([A-Za-z0-9][A-Za-z0-9\/\-\.]{1,24})/i.exec(T)))f.push({label:'Advertisement No.',value:m[1].replace(/[.\-\/]+$/,'')});if((m=/\b([\d,]{1,7})\s*(?:post|posts|vacanc)/i.exec(T)))f.push({label:'Total Posts',value:m[1]});if((m=/\b(20\d\d(?:-\d{2})?)\b/.exec(T)))f.push({label:'Year / Session',value:m[1]});f.push({label:'Update Type',value:TN[x._t]||''});return f}
+function ct(s,n){s=String(s);return s.length>n?s.slice(0,n).replace(/\s+\S*$/,'')+'\u2026':s}
 function srcU(x){return x&&x.source&&/^https?:\/\//i.test(x.source.url||'')?x.source.url:''}
 function pop(x){var s=0;if(HOT.test(x.title)||/\bib\b|isro|drdo|acio|uppsc|bpsc|rbi|india post|\bgds\b/i.test(x.title))s+=40;var n=parseInt(String(x.vacancies||'').replace(/\D/g,''),10)||0;if(n)s+=Math.min(30,Math.log10(n+1)*9);s+=Math.max(0,30-(Date.now()-new Date(x.posted))/36e5/12);if(/admit card|result/i.test(x.title))s+=8;var l=left(x);if(l!==null&&l>=0&&l<=10)s+=10;return s}
 function trending(n){var a=everything().filter(function(x){return Date.now()-new Date(x.posted)<60*864e5});if(a.length<n)a=everything();return a.map(function(x){return{x:x,s:pop(x)}}).sort(function(a,b){return b.s-a.s}).slice(0,n).map(function(o){return o.x})}
@@ -1185,7 +1213,10 @@ function nm(u){try{var p=decodeURIComponent(new URL(u).pathname).split('/').filt
 /* Telegram exam alerts: put your bot username here (without @), e.g. var TG_BOT='SarkariHubAlertsBot'; leave empty to hide the button */
 var TG_BOT='';
 function tgBanner(){var b=$('tgb');if(!b)return;if(!TG_BOT){b.innerHTML='';return}var u='https://t.me/'+encodeURIComponent(TG_BOT)+'?start=web';b.innerHTML='<a class="tgc" href="'+u+'" target="_blank" rel="noopener"><span class="tgi">'+I('send')+'</span><span class="tgt"><b>Get your exam updates on Telegram</b><small>Choose your exams once. Notification, admit card, answer key, result and more arrive in your chat.</small></span><span class="tgb2">Start Bot</span></a>';var f=$('tgf');if(f){f.setAttribute('href',u);f.hidden=false}}
-function load(t){return fetch('data/'+FILE[t]+'.json').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var its=j.items||[];if(seen[t]&&seen[t]===j.updated&&DB[t].length&&DB[t].length===its.length)return true;DB[t]=(j.items||[]).filter(function(i){return i&&i.title}).map(function(i){i._t=t;try{return sane(i)}catch(e){i.dates=i.dates||[];i.fee=i.fee||[];i.extra=i.extra||[];i.posts=i.posts||[];return i}});seen[t]=j.updated;return true}).catch(function(){return false})}
+function applyFeed(t,j){var its=j.items||[];if(seen[t]&&seen[t]===j.updated&&DB[t].length&&DB[t].length===its.length)return true;DB[t]=its.filter(function(i){return i&&i.title}).map(function(i){i._t=t;try{return sane(i)}catch(e){i.dates=i.dates||[];i.fee=i.fee||[];i.extra=i.extra||[];i.posts=i.posts||[];return i}});seen[t]=j.updated;return true}
+function load(t){return fetch('data/'+FILE[t]+'.json').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){return applyFeed(t,j)}).catch(function(){return false})}
+/* instant first paint: show the copy saved in this browser while the new data downloads */
+function warm(){if(!window.__shIdbGet)return Promise.resolve();return Promise.all(Object.keys(FILE).map(function(t){return window.__shIdbGet('feed:'+FILE[t]).then(function(c){if(c&&c.items&&c.items.length&&!DB[t].length){applyFeed(t,c);return 1}return 0}).catch(function(){return 0})})).then(function(r){if(r.some(Boolean)){LOADED=true;var u=Object.keys(seen).map(function(k){return seen[k]}).filter(Boolean).sort().pop();UPD=UPD||u||'';draw();updTxt()}})}
 var UPD='',FULL=false,BUSY=false;
 function pg(){return FULL?1e9:PAGE}
 function updTxt(){var el=$('upd');if(!el)return;var S0=window.__shSrc||{},ks=Object.keys(S0),live=!ks.length||ks.some(function(k){return S0[k]==='live'});var ck=META&&META.checked?META.checked:UPD;el.textContent=ck?(live?'LIVE \u00b7 '+(META&&META.checked?'Checked ':'Updated ')+ago(ck)+' \u00b7 auto-updates every 30 min':'SAVED DATA \u00b7 Updated '+ago(UPD||ck)+' \u00b7 reconnect to refresh'):'No data yet'}
@@ -1220,11 +1251,12 @@ function fetchAll(){
     else toast('\u2713 All fetched \u00b7 '+Object.keys(FILE).map(function(k){return TN[k]+' '+DB[k].length}).join(' \u00b7 ')+(nw?' \u00b7 '+nw+' new':' \u00b7 no new updates'),6500)
   }).catch(function(){window.__shForce=false;toast('Fetch failed. Please try again.',4000)}).then(function(){BUSY=false;b.classList.remove('spin');b.disabled=false})}
 function everything(){var a=[];Object.keys(DB).forEach(function(t){a=a.concat(DB[t])});return a}
-function cur(){if(tab==='iti'||tab==='outsrc'){var R=tab==='iti'?ITI:OUTS;return everything().filter(function(x){return R.test(x.title)}).sort(function(a,b){return b.posted.localeCompare(a.posted)})}if(tab==='saved')return everything().filter(function(x){return saved[x.id]}).sort(function(a,b){return b.posted.localeCompare(a.posted)});if(tab==='all')return everything().sort(function(a,b){return b.posted.localeCompare(a.posted)});return DB[tab]||[]}
+function nwest(a,b){return String(b.posted).localeCompare(String(a.posted))||String(b.updated||'').localeCompare(String(a.updated||''))}
+function cur(){if(tab==='iti'||tab==='outsrc'){var R=tab==='iti'?ITI:OUTS;return everything().filter(function(x){return R.test(x.title)}).sort(function(a,b){return b.posted.localeCompare(a.posted)})}if(tab==='saved')return everything().filter(function(x){return saved[x.id]}).sort(function(a,b){return b.posted.localeCompare(a.posted)});if(tab==='all')return everything().sort(function(a,b){return b.posted.localeCompare(a.posted)});return(DB[tab]||[]).slice().sort(nwest)}
 function card(x){var fresh=Date.now()-new Date(x.posted)<48*36e5,l=left(x);
   return'<div class="it" data-id="'+esc(x.id)+'"><button class="bk'+(saved[x.id]?' on':'')+'" data-bk="'+esc(x.id)+'" aria-label="Save">'+I('star',saved[x.id]?'f':'')+'</button><div class="t">'+esc(x.title)+'</div><div class="pills">'+(fresh?'<span class="pl n">NEW</span>':'')+(TOP[x.id]?'<span class="pl hot">'+I('trend')+'Trending</span>':'')+(l!==null&&l>=0&&l<=7?'<span class="pl d">'+I('hour')+(l?l+' days left':'Last date today')+'</span>':'')+(l!==null&&l<0&&(x._t==='jobs'||x._t==='admission')?'<span class="pl cl">'+I('hour')+'Closed</span>':'')+(!DB[tab]?'<span class="pl">'+TN[x._t]+'</span>':'')+(x.vacancies?'<span class="pl">'+I('users')+esc(x.vacancies)+'</span>':'')+(x._nodate?'':'<span class="pl g">'+I('clock')+dt(x.posted)+' · '+ago(x.posted)+'</span>')+(function(){var v=std(x).o.last;return v?'<span class="pl g">'+I('cal')+'Last Date: '+esc(v)+'</span>':''})()+'</div></div>'}
 function stDraw(){$('stb').innerHTML=I('pin')+'<span>'+(sidx<0?'All States':STS[sidx][0])+'</span>';$('stp').innerHTML='<button class="chip'+(sidx<0?' on':'')+'" data-s="-1">All States</button>'+STS.map(function(a,i){return'<button class="chip'+(i===sidx?' on':'')+'" data-s="'+i+'">'+a[0]+'</button>'}).join('')}
-function wDraw(){var A=DB.admit,F=function(a){return a[0]},W=[['All Form','#f26b2b',F(DB.jobs),'jobs'],['All Admit Card','#6b4333',F(A.filter(function(x){return!CITY.test(x.title)})),'admit'],['All Result','#d9770b',F(DB.results),'results'],['All Answer Key','#c8431f',F(DB.key),'key'],['All Exam City','#e5554a',F(A.filter(function(x){return CITY.test(x.title)})),'admit'],['All Trending','#3a241a',trending(1)[0],'all']];
+function wDraw(){var A=DB.admit,F=function(a){return a[0]},W=[['All Form','#f26b2b',F(DB.jobs),'jobs'],['All Admit Card','#6b4333',F(A.filter(function(x){return!CITY.test(x.title)})),'admit'],['All Result','#d9770b',F(DB.results),'results'],['All Answer Key','#c8431f',F(DB.key),'key'],['All Exam City','#e5554a',F(A.filter(function(x){return CITY.test(x.title)})),'admit'],['All Admission','#be185d',F(DB.admission),'admission'],['All Syllabus','#0f766e',F(DB.syllabus),'syllabus'],['Sarkari Yojana','#7c3aed',F(DB.yojana),'yojana'],['All Trending','#3a241a',trending(1)[0],'all']];
   $('wg').innerHTML=W.map(function(w){var x=w[2];return'<div class="tile" style="background:'+w[1]+'"'+(x?' data-id="'+esc(x.id)+'" role="button" tabindex="0"':'')+'><span class="tt">'+(x?esc(x.title):'Coming soon')+'</span><button class="all" data-go="'+w[3]+'">'+w[0]+'</button></div>'}).join('')}
 var PG={install:['Install App','<p>Install Sarkari Hub like an app – it opens straight from your home screen and loads faster.</p><p><b>Google Chrome (Android / laptop):</b> tap the Install icon in the address bar, or open the ⋮ menu and choose <b>Install app</b> / <b>Add to Home screen</b>.</p><p><b>iPhone (Safari):</b> tap the Share button, then choose <b>Add to Home Screen</b>.</p>'],about:['About Us','<p>Sarkari Hub is an information portal where you can find the latest government job forms, admit cards, exam city slips, results, answer keys, admissions and syllabus in one place.</p><p>Our data is collected automatically from trusted government-job sources every 30 minutes, and official links are marked separately for every item.</p>'],disclaimer:['Disclaimer','<p>Sarkari Hub is not affiliated with any government department, board or commission. The information provided here is for reference only.</p><p>Before applying, paying any fee or preparing for an exam, please confirm the dates, fee, eligibility and other conditions from the official website and official notification. Sarkari Hub is not responsible for any error or change.</p>'],privacy:['Privacy Policy','<p>Sarkari Hub does not ask for any personal information such as your name, phone number or email.</p><p>Your saved items and theme are stored only in your own browser (localStorage) and are never sent to our server. Links on items lead to third-party official websites, which have their own privacy policies.</p>']};
 function page(n){if(n==='install'&&DP){instApp();return}var p=PG[n];if(!p)return;$('sh').innerHTML='<button class="x" id="cl" aria-label="Close">'+I('x')+'</button><div class="pg"><h2>'+p[0]+'</h2>'+p[1]+'</div>';$('ov').classList.remove('full');$('ov').classList.add('on');document.body.classList.add('lock');$('cl').onclick=close}
@@ -1239,7 +1271,7 @@ if(!navigator.onLine)$('net').hidden=false;
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.tile[role=button]')){e.preventDefault();e.target.click()}});
 function setm(q,a,v){var e=document.querySelector(q);if(e)e.setAttribute(a,v)}
-function seo(){var y=new Date().getFullYear(),T={all:'Latest Government Jobs, Admit Card, Result & Answer Key '+y,jobs:'Latest Government Job Forms '+y+' – Online Apply',admit:'Admit Card & Exam City Slip '+y,results:'Government Result '+y+' – Latest Result & Cut Off',key:'Answer Key '+y+' – Latest Official Answer Key',admission:'Admission Form '+y+' – Entrance & Counselling',syllabus:'Exam Syllabus & Pattern '+y,iti:'Government Jobs for 10th / ITI Pass '+y,outsrc:'Outsourcing & Contract Jobs '+y,docs:'Government Documents & Certificates – Official Portals',saved:'Saved Updates',exams:'All Exam Official Websites – CTET, UPTET, SSC, UPSC'}[tab],ok=location.protocol.indexOf('http')===0,base=ok?location.origin+location.pathname:'',u=base+(tab==='all'?'':'#'+tab),d='Sarkari Hub: '+T+' – direct official links, last date, fee, age limit and vacancies. Updated every 30 minutes.';
+function seo(){var y=new Date().getFullYear(),T={all:'Latest Government Jobs, Admit Card, Result & Answer Key '+y,jobs:'Latest Government Job Forms '+y+' – Online Apply',admit:'Admit Card & Exam City Slip '+y,results:'Government Result '+y+' – Latest Result & Cut Off',key:'Answer Key '+y+' – Latest Official Answer Key',admission:'Admission Form '+y+' – Entrance & Counselling',syllabus:'Exam Syllabus & Pattern '+y,yojana:'Sarkari Yojana '+y+' \u2013 New Government Schemes, Eligibility & How to Apply',iti:'Government Jobs for 10th / ITI Pass '+y,outsrc:'Outsourcing & Contract Jobs '+y,docs:'Government Documents & Certificates – Official Portals',saved:'Saved Updates',exams:'All Exam Official Websites – CTET, UPTET, SSC, UPSC'}[tab],ok=location.protocol.indexOf('http')===0,base=ok?location.origin+location.pathname:'',u=base+(tab==='all'?'':'#'+tab),d='Sarkari Hub: '+T+' – direct official links, last date, fee, age limit and vacancies. Updated every 30 minutes.';
   document.title=T+' | Sarkari Hub';setm('meta[name=description]','content',d);setm('meta[property="og:title"]','content',T+' | Sarkari Hub');setm('meta[property="og:description"]','content',d);setm('meta[name="twitter:title"]','content',T+' | Sarkari Hub');setm('meta[name="twitter:description"]','content',d);
   if(ok){setm('#cn','href',u);setm('meta[property="og:url"]','content',u)}
   var L=(cur()||[]).slice(0,10).map(function(x,i){return{'@type':'ListItem',position:i+1,name:x.title,url:u}}),g=[{'@type':'WebSite',name:'Sarkari Hub',inLanguage:'en-IN'},{'@type':'Organization',name:'Sarkari Hub',email:'pdflytools@gmail.com',address:{'@type':'PostalAddress',addressLocality:'Azamgarh',addressRegion:'Uttar Pradesh',addressCountry:'IN'},sameAs:['https://pdflytools.github.io/Home/']}];
@@ -1267,7 +1299,7 @@ function draw(){
   $('chips').innerHTML=cats().map(function(c,i){return'<button class="chip'+(i===cat?' on':'')+'" data-c="'+i+'">'+(c[1]==='soon'?I('hour'):'')+c[0]+'</button>'}).join('');
   var q=$('q').value.trim().toLowerCase(),f=cats()[cat][1];TOP={};trending(8).forEach(function(x){TOP[x.id]=1});
   var L=cur().filter(function(x){var l=left(x);return(sidx<0||STS[sidx][1].test(x.title))&&(!f||(f==='soon'?(l!==null&&l>=0&&l<=7):f.test(x.title)))&&(!q||x.title.toLowerCase().indexOf(q)>-1)});
-  if(f==='soon')L.sort(function(a,b){return left(a)-left(b)});var so=$('so').value,vn=function(x){return parseInt(String(x.vacancies||'').replace(/\D/g,''),10)||0};if(so==='last')L.sort(function(a,b){var p=left(a),q=left(b);return(p===null||p<0?9e9:p)-(q===null||q<0?9e9:q)});else if(so==='vac')L.sort(function(a,b){return vn(b)-vn(a)});else if(so==='az')L.sort(function(a,b){return a.title.localeCompare(b.title)});
+  if(f==='soon')L.sort(function(a,b){return left(a)-left(b)});var so=$('so').value,vn=function(x){return parseInt(String(x.vacancies||'').replace(/\D/g,''),10)||0};if(so==='last')L.sort(function(a,b){var p=left(a),q=left(b);return(p===null||p<0?9e9:p)-(q===null||q<0?9e9:q)});else if(so==='vac')L.sort(function(a,b){return vn(b)-vn(a)});else if(so==='az')L.sort(function(a,b){return a.title.localeCompare(b.title)});else L.sort(nwest);
   var A0=cur(),nw0=A0.filter(function(x){return Date.now()-new Date(x.posted)<48*36e5}).length,cl7=A0.filter(function(x){var l=left(x);return l!==null&&l>=0&&l<=7}).length;$('ss').innerHTML='<div class="sst"><b>'+A0.length+'</b><small>Total updates</small></div><div class="sst"><b>'+nw0+'</b><small>New in 48 hrs</small></div><button class="sst" data-cat="1" type="button"><b>'+cl7+'</b><small>Closing in 7 days</small></button>';$('st').textContent=L.length+' found · '+({last:'closest last date first',vac:'most vacancies first',az:'A to Z'}[$('so').value]||'newest first');
   $('list').innerHTML=L.length?L.slice(0,shown).map(card).join(''):'<div class="empty" style="grid-column:1/-1">'+(tab==='saved'?'Nothing saved yet. Tap the star on any item to save it.':(LOADED?'There is no data in this section yet.':'Loading the latest updates\u2026'))+'</div>';
   $('more').style.display=L.length>shown?'flex':'none'}
@@ -1343,6 +1375,7 @@ function enrich(x){
   return x}
 var GUIDE={
   jobs:{docs:['Recent passport size photograph (JPG)','Scanned signature (JPG)','Valid photo ID proof - Aadhaar, Voter ID, PAN or Driving Licence','10th / 12th / graduation marksheets and certificates','Category & domicile certificates (if applicable)','Active email ID and mobile number'],howT:'Apply Process',how:['Read the official notification carefully and check your eligibility','Register or log in on the official portal','Fill in your personal, address and education details','Upload your photo, signature and documents','Review the preview and pay the fee','Download the final form as a PDF and keep a printout']},
+  yojana:{docs:['Aadhaar card','Bank account passbook (Aadhaar linked)','Income / category certificate (if the scheme asks for it)','Passport size photograph','Mobile number linked with Aadhaar'],howT:'How to Apply for this Scheme',how:['Open the official portal of the scheme (see Important Links)','Read the benefits and check your eligibility','Register or login with your mobile number / Aadhaar','Fill the application form and upload the documents','Submit and save the application number to track the status'],insT:'Important Instructions',ins:['Apply only on the official government portal','Never pay money to an agent for a free government scheme','Rules and benefit amounts can change \u2013 always verify on the official website']},
   admission:{docs:['Recent passport size photograph (JPG)','Scanned signature (JPG)','Valid photo ID proof - Aadhaar, Voter ID, PAN or Driving Licence','Previous class marksheets and passing certificate','Category, income and domicile certificates (if applicable)','Active email ID and mobile number'],howT:'Apply Process',how:['Read the official admission notice and check eligibility','Register on the official portal with email and mobile number','Fill in your personal and academic details','Upload photo, signature and documents','Pay the application fee and submit','Download the confirmation page and keep a printout']},
   admit:{docs:['Printed admit card','Original photo ID (Aadhaar / Voter ID / PAN / Driving Licence)','Passport size photograph','Blue / black ball point pen'],howT:'How to Download Admit Card',how:['Open the Admit Card Download Link given below','Enter your registration / roll number and date of birth or password','Fill in the captcha and submit','Check name, photo, signature, exam date, shift and centre','Download the admit card and take at least two printouts'],insT:'Exam Day Instructions',ins:['Carry a printed admit card and a valid photo ID','Reach the centre at least 60 minutes before the reporting time','Do not carry mobile phones, smart watches or electronic devices','Follow the dress code and instructions printed on the admit card','Report any mistake in the admit card to the board immediately']},
   results:{howT:'How to Check Result',how:['Open the Result Link given below','Select the exam / post name','Enter your roll number, registration number or date of birth','Submit and view your result / scorecard','Download and keep a printout for the next stage'],insT:'Next Steps After Result',ins:['Compare your score with the cutoff marks','Keep your documents ready for verification / counselling','Watch the official website for the next stage schedule','Contact only the official helpdesk for any query']},
@@ -1360,7 +1393,7 @@ function proxyGet(u,i){if(i>=PROXY.length)return Promise.reject(new Error('no pr
 function applyLive(x,ex){
   ['dates','fee'].forEach(function(k){if(ex[k]&&ex[k].length)x[k]=ex[k]});
   ['vacancies','salary','age','qualification','selection','short','paymode','relax','ageNote','amin','amax'].forEach(function(k){if(ex[k])x[k]=ex[k]});
-  ['eligList','pattern','docs','howto','instr','extra','tables','more','faq','posts','links'].forEach(function(k){if(ex[k]&&ex[k].length)x[k]=ex[k]});
+  ['eligList','pattern','benefits','docs','howto','instr','extra','tables','more','faq','posts','links'].forEach(function(k){if(ex[k]&&ex[k].length)x[k]=ex[k]});
   if(ex.catvac)x.catvac=ex.catvac;x._s=null;sane(x);x._live=1}
 function liveFill(x){
   if(!needLive(x)||LIVEBUSY[x.id]||LIVEFAIL[x.id])return;LIVEBUSY[x.id]=1;toast('Loading complete details from the source\u2026',15000);
@@ -1368,42 +1401,45 @@ function liveFill(x){
     if($('ov').classList.contains('on')&&location.hash==='#post-'+x.id){var st=$('sh').scrollTop;render(x);$('sh').scrollTop=st}toast('\u2713 Complete details loaded from the source',3500)})
   .catch(function(){LIVEFAIL[x.id]=1;toast('Could not load more details right now. Use \u201cOpen full details at source\u201d.',4500)}).then(function(){delete LIVEBUSY[x.id]})}
 function open(id){
-  var x=everything().filter(function(i){return i.id===id})[0];if(!x)return;
+  var x=everything().filter(function(i){return i.id===id})[0];if(!x){if(LOADED)toast('This update is no longer in the list. Use search to find it again.',4500);return}
   if(LIVE[id]&&!x._live){try{applyLive(x,LIVE[id])}catch(e0){}}
   try{render(x);liveFill(x)}catch(err){
     try{console.error(err)}catch(e2){}
     $('sh').innerHTML='<div class="dh"><nav class="dn"></nav><button class="btn" id="cl" aria-label="Close">'+I('x')+'<span class="ct">Close</span></button></div><article class="dp"><h1>'+esc(x.title)+'</h1><p class="si">This page could not be displayed completely. Please close it and open it again.</p></article>';
     $('ov').classList.add('on','full');document.body.classList.add('lock');$('cl').onclick=close}}
 function render(x){
-  var L=linkSet(x),s0=std(x),sd=s0.o,lv=sd.last||'',lf=left(x),ag=xAge(x),E=x.extra||[],t=x._t,jb=(t==='jobs'||t==='admission'),pt=pd(lv),G=GUIDE[t]||{};
+  var L=linkSet(x),s0=std(x),sd=s0.o,lv=sd.last||'',lf=left(x),ag=xAge(x),E=x.extra||[],t=x._t,jb=(t==='jobs'||t==='admission'),yj=(t==='yojana'),pt=pd(lv),G=GUIDE[t]||{};
   var org=x.org||String(x.title).split(/\s+(?:recruitment|admit|result|online|form|exam|answer|syllabus|notification|vacancy|apply|20\d\d)\b/i)[0].trim().slice(0,60)||'Official Notification';
   var hasA=!!(ag[0]||ag[1]),mn=parseInt(ag[0]),mx=parseInt(ag[1]);
-  var ST=jb?(lf===null?'Check Notification':lf<0?'Form Closed':lf<=7?'Last Date Approaching':'Form Active'):{admit:'Admit Card Out',results:'Result Declared',key:'Answer Key Out',syllabus:'Syllabus Out'}[t];
-  var nav=[['all','Home','Home'],['jobs','Latest Jobs','Jobs'],['admit','Admit Card','Admit'],['results','Result','Result'],['key','Answer Key','Key'],['syllabus','Syllabus','Syllabus'],['admission','Admission','Admission']],SC=[];
+  var ST=jb?(lf===null?'Check Notification':lf<0?'Form Closed':lf<=7?'Last Date Approaching':'Form Active'):{admit:'Admit Card Out',results:'Result Declared',key:'Answer Key Out',syllabus:'Syllabus Out',yojana:'Scheme Update'}[t];
+  var nav=[['all','Home','Home'],['jobs','Latest Jobs','Jobs'],['admit','Admit Card','Admit'],['results','Result','Result'],['key','Answer Key','Key'],['syllabus','Syllabus','Syllabus'],['admission','Admission','Admission'],['yojana','Yojana','Yojana']],SC=[];
   var S=function(i,lb,ic,b){SC.push([i,lb]);return'<section class="sec" id="'+i+'"><h3>'+I(ic)+lb+'</h3>'+b+'</section>'};
   var h='<div class="dh"><nav class="dn" aria-label="Main">'+nav.map(function(n){return'<button data-go="'+n[0]+'" data-sl="'+n[2]+'"><span class="f">'+n[1]+'</span></button>'}).join('')+'</nav><button class="btn" id="cl" aria-label="Close">'+I('x')+'<span class="ct">Close</span></button></div><article class="dp">';
   h+='<div class="bc"><button data-go="all">Home</button> &rsaquo; <button data-go="'+t+'">'+TN[t]+'</button> &rsaquo; <span>'+esc(org)+'</span> &rsaquo; <span>'+esc(x.title.slice(0,60))+'</span></div>';
-  h+='<h1>'+esc(x.title)+'</h1><div class="meta pdt"><span>Post Date &amp; Time: '+fdt(x._nodate?'':x.posted)+'</span><span>Last Updated: '+fdt(x.updated||(x._nodate?'':x.posted))+'</span></div>';
+  h+='<h1>'+esc(x.title)+'</h1>';
   h+='<div class="stat"><span class="stag'+(/Closed/.test(ST)?' off':'')+'">'+I('clock')+ST+'</span>'+(jb&&pt&&lf!==null&&lf>=0?'<span class="cdw">Closes in <b id="cd">&hellip;</b></span>':'')+'</div>';
   /* snapshot tiles */
   var fm=(x.fee||[]).filter(function(r){return!/date|last|window|mode/i.test(r.label)}).map(function(r){var n=parseInt(String(r.value).replace(/[^\d]/g,''),10);return isNaN(n)?null:n}).filter(function(n){return n!==null});
   var SN;
-  if(jb)SN=[['bank','Organization',org,''],['users',x.vacLabel||'Total Posts',x.vacancies||(x.posts&&x.posts.length?x.posts.length+' posts':'See notification'),''],['cal','Last Date',lv||'To be announced',lf!==null?(lf<0?'Closed':lf===0?'Today':lf+' days left'):''],['user','Age Limit',hasA?((ag[0]||'-')+' \u2013 '+(ag[1]||'-')+' yrs'):(x.ageShort||'See notification'),''],['wallet','Fee From',x.feeShort||(fm.length?'\u20b9'+Math.min.apply(null,fm):'See notification'),''],['cap','Qualification',x.qualShort||(x.qualification?String(x.qualification).split(/[.;\n]/)[0].slice(0,46):(x.eligList&&x.eligList.length?(x.posts&&x.posts.length>1?'Post-wise (see below)':String(x.eligList[0]).replace(/^[^:]{1,60}:\s*/,'').slice(0,46)):'See notification')),'']];
+  if(yj)SN=[['bank','Department',org,''],['wallet','Benefit',(x.benefits&&x.benefits[0])?ct(x.benefits[0],60):'See details below',''],['users','Who can apply',(x.eligList&&x.eligList[0])?ct(x.eligList[0],60):(x.qualification?ct(x.qualification,60):'See eligibility below'),''],['cal','Last Date',lv||'Open \u2013 see official portal',lf!==null?(lf<0?'Closed':lf===0?'Today':lf+' days left'):'']];
+  else if(jb)SN=[['bank','Organization',org,''],['users',x.vacLabel||'Total Posts',x.vacancies||(x.posts&&x.posts.length?x.posts.length+' posts':'See notification'),''],['cal','Last Date',lv||'To be announced',lf!==null?(lf<0?'Closed':lf===0?'Today':lf+' days left'):''],['user','Age Limit',hasA?((ag[0]||'-')+' \u2013 '+(ag[1]||'-')+' yrs'):(x.ageShort||'See notification'),''],['wallet','Fee From',x.feeShort||(fm.length?'\u20b9'+Math.min.apply(null,fm):'See notification'),''],['cap','Qualification',x.qualShort||(x.qualification?ct(String(x.qualification).split(/[.;\n]/)[0],50):(x.eligList&&x.eligList.length?(x.posts&&x.posts.length>1?'Post-wise (see below)':ct(String(x.eligList[0]).replace(/^[^:]{1,60}:\s*/,''),50)):'See notification')),'']];
   else{var k3={admit:['id','Admit Card Date',sd.admit||'Available now'],results:['chart','Result Date',sd.result||'Declared'],key:['key','Answer Key Date',sd.key||'Available now'],syllabus:['book','Exam Date',sd.exam||'To be announced']}[t]||['clock','Exam Date',sd.exam||'To be announced'];SN=[['bank','Organization',org,''],['cal','Post Date',x._nodate?'Not available':dt(x.posted),''],[k3[0],k3[1],k3[2],''],['clock','Exam Date',sd.exam||'To be announced','']]}
   h+='<div class="snap">'+SN.map(function(r){return'<div class="sn"><small>'+I(r[0])+r[1]+'</small><b>'+esc(r[2])+'</b>'+(r[3]?'<em>'+esc(r[3])+'</em>':'')+'</div>'}).join('')+'</div>';
   /* short info */
   var T0=esc(x.title),sh=x.short;
-  if(!sh){sh={jobs:org+' has released the notification for '+x.title+'. '+(x.vacancies?'Total '+x.vacancies+' posts. ':'')+(lv?'Last date to apply online: '+lv+'. ':'')+'Check eligibility, age limit, fee and the apply process below.',admission:org+' has opened admissions: '+x.title+'. '+(lv?'Last date to apply: '+lv+'. ':'')+'Check eligibility, fee and the apply process below.',admit:'The admit card / hall ticket for '+x.title+' is now available. Download it from the link below and check every detail.',results:'The result for '+x.title+' has been declared. Check your result and the next steps below.',key:'The answer key for '+x.title+' has been released. Check the answer key and raise an objection if needed.',syllabus:'The syllabus and exam pattern for '+x.title+' are available. Download them from the link below.'}[t]||x.title}
+  if(!sh){sh={yojana:org+' scheme update: '+x.title+'. Check the benefits, eligibility, documents and how to apply below.',jobs:org+' has released the notification for '+x.title+'. '+(x.vacancies?'Total '+x.vacancies+' posts. ':'')+(lv?'Last date to apply online: '+lv+'. ':'')+'Check eligibility, age limit, fee and the apply process below.',admission:org+' has opened admissions: '+x.title+'. '+(lv?'Last date to apply: '+lv+'. ':'')+'Check eligibility, fee and the apply process below.',admit:'The admit card / hall ticket for '+x.title+' is now available. Download it from the link below and check every detail.',results:'The result for '+x.title+' has been declared. Check your result and the next steps below.',key:'The answer key for '+x.title+' has been released. Check the answer key and raise an objection if needed.',syllabus:'The syllabus and exam pattern for '+x.title+' are available. Download them from the link below.'}[t]||x.title}
   h+='<p class="si">'+esc(sh)+'</p>';
   /* thin data notice */
-  var fill=[!!lv,!!x.vacancies,hasA,(x.fee||[]).length>0,!!x.qualification&&!/as mentioned in the title/.test(x.qualification),Object.keys(sd).length>2,L.length>1].filter(Boolean).length;
+  var fill=yj?[!!(x.benefits&&x.benefits.length),!!((x.eligList&&x.eligList.length)||x.qualification),!!(x.docs&&x.docs.length),!!(x.howto&&x.howto.length),L.length>0,!!x.short].filter(Boolean).length:[!!lv,!!x.vacancies,hasA,(x.fee||[]).length>0,!!x.qualification&&!/as mentioned in the title/.test(x.qualification),Object.keys(sd).length>2,L.length>1].filter(Boolean).length;
   if(fill<3){var nl=L.filter(function(l){return l.k==='notice'})[0]||L.filter(function(l){return l.off})[0]||L[0];h+='<div class="warn">'+I('alert')+'<div><b>Full details are not available for this update yet</b><span>Dates, fee, age and posts will appear here automatically when they are published. Please verify everything from the official notification.</span>'+(nl?'<a class="lb" href="'+esc(nl.url)+'" target="_blank" rel="noopener nofollow">'+(nl.k==='notice'?'Open Notification':'Open Official Link')+'</a>':(srcU(x)?'<a class="lb" href="'+esc(srcU(x))+'" target="_blank" rel="noopener nofollow">Open full details at source</a>':''))+'</div></div>'}
+  if(fill<3){var qf=quickFacts(x,org);if(qf.length>2)h+=S('d-q','Known So Far (from the notification title)','info',rows(qf))}
   h+='<div class="qj" id="qj"></div>';
+  if(yj){if(x.benefits&&x.benefits.length)h+=S('d-ben','Benefits of the Scheme','star',ul(x.benefits));var yq=(x.eligList&&x.eligList.length)?ul(x.eligList):(x.qualification?'<p>'+esc(x.qualification)+'</p>':'');if(yq)h+=S('d-qual','Who Can Apply (Eligibility)','cap',yq)}
   /* important dates: exam related only */
   var tr='',tli=function(lb,v,c){return'<div class="tli '+(c||state(v))+'"><i></i><div><small>'+esc(lb)+'</small><b>'+esc(v)+'</b></div></div>'},core=CORE[t]||[];
   KD.forEach(function(k){var v=sd[k[0]];if(v)tr+=tli(k[1],v);else if(core.indexOf(k[0])>-1)tr+=tli(k[1],'To be announced','na')});
   s0.rest.forEach(function(r){if(!NOTEXAM.test(r.label)&&EXAMREL.test(r.label))tr+=tli(r.label,r.value)});
-  h+=S('d-dates','Important Dates (Exam Related)','cal',tr?'<div class="tlv">'+tr+'</div>':'<p>Dates will be updated after the official notification.</p>');
+  if(!yj||tr)h+=S('d-dates',yj?'Important Dates':'Important Dates (Exam Related)','cal',tr?'<div class="tlv">'+tr+'</div>':'<p>Dates will be updated after the official notification.</p>');
   /* fee */
   if(jb){var fc=feeCard(x);if(!fc)fc='<p class="nt">Application fee: as per the official notification.</p>';h+=S('d-fee','Application Fee (Category-wise)','wallet',fc)}
   /* age */
@@ -1471,11 +1507,9 @@ function render(x){
   if(fq.length>1)h+=S('d-faq','Frequently Asked Questions','info',fq.map(function(q){return'<details class="fq"><summary>'+esc(q[0])+'</summary><p>'+esc(q[1])+'</p></details>'}).join(''));
   var R=related(x).slice(0,6);if(R.length)h+=S('d-rel','Related Updates','link',R.map(function(y){return'<button class="li" data-id="'+esc(y.id)+'"><b>'+esc(y.title)+'</b><small>'+TN[y._t]+' \u00b7 '+ago(y.posted)+'</small></button>'}).join(''));
   h+='<div class="acts"><button class="btn" id="cp">'+I('link')+'<span>Copy Page Link</span></button>'+(navigator.share?'<button class="btn" id="shr">'+I('up')+'Share</button>':'')+'<button class="btn" id="pr">'+I('file')+'Print / Save as PDF</button><button class="btn" data-bk="'+esc(x.id)+'" id="bk2">'+I('star',saved[x.id]?'f':'')+(saved[x.id]?'Saved':'Save')+'</button></div>';
-  var sr=x.source&&/^https?:\/\//i.test(x.source.url||'')?x.source:null;
-  if(sr){var sn=String(sr.name||'').trim();if(!sn||/^source$/i.test(sn))sn=hostOf(sr.url);h+='<p class="nt srcn">Source: <a href="'+esc(sr.url)+'" target="_blank" rel="noopener nofollow">'+esc(sn)+'</a></p>'}
   h+='<p class="disc"><b>Disclaimer:</b> The information here is for reference only. Before applying, verify dates, fee, age and eligibility from the official notification.</p></article>';
   $('sh').innerHTML=h;
-  var jm={'d-dates':'Dates','d-fee':'Fee','d-age':'Age Limit','d-vac':'Posts','d-cat':'Category Vacancy','d-qual':'Qualification','d-sel':'Selection','d-doc':'Documents','d-how':G.howT?(jb?'Apply':'Steps'):'Steps','d-links':'Links','d-faq':'FAQ'};
+  var jm={'d-ben':'Benefits','d-dates':'Dates','d-fee':'Fee','d-age':'Age Limit','d-vac':'Posts','d-cat':'Category Vacancy','d-qual':yj?'Eligibility':'Qualification','d-sel':'Selection','d-doc':'Documents','d-how':G.howT?(jb?'Apply':'Steps'):'Steps','d-links':'Links','d-faq':'FAQ'};
   $('qj').innerHTML=SC.filter(function(q){return jm[q[0]]}).map(function(q){return'<button data-j="'+q[0]+'">'+jm[q[0]]+'</button>'}).join('');
   $('ov').classList.add('on','full');document.body.classList.add('lock');$('sh').scrollTop=0;$('cl').onclick=close;
   try{if(location.hash!=='#post-'+x.id)history.pushState(null,'','#post-'+x.id)}catch(e){}
@@ -1514,7 +1548,7 @@ var qs=/[?&]q=([^&#]*)/.exec(location.search);if(qs){try{$('q').value=decodeURIC
 var th0='light';try{th0=localStorage.getItem('sh_th')||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}theme(th0);
 document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)tick()});
-$('yr').textContent=new Date().getFullYear();$('fa').onclick=fetchAll;setInterval(tick,3*6e4);setInterval(updTxt,6e4);tgBanner();draw();srcDraw();loadAll();
+$('yr').textContent=new Date().getFullYear();$('fa').onclick=fetchAll;setInterval(tick,3*6e4);setInterval(updTxt,6e4);tgBanner();draw();srcDraw();warm();loadAll();
 })();
 </script>
 </body>
