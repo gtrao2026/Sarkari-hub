@@ -1,21 +1,70 @@
 name: update-data
+
 on:
   schedule:
     - cron: '*/30 * * * *'
   workflow_dispatch:
+    inputs:
+      refresh:
+        description: 'How many old articles to re-open in this run (leave empty = normal, 400 = one-time full refresh)'
+        required: false
+        default: ''
+      max_new:
+        description: 'How many new articles to open in this run (leave empty = normal)'
+        required: false
+        default: ''
+
 permissions:
   contents: write
+
+# two runs must never overlap, otherwise one of them loses its data
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
 jobs:
   run:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node scraper/update.mjs
-      - run: |
+
+      - name: Update data
+        env:
+          REFRESH: ${{ github.event.inputs.refresh }}
+          MAXNEW: ${{ github.event.inputs.max_new }}
+          BUDGET_MIN: '14'
+        run: node scraper/update.mjs
+
+      - name: Show result (open this run's Summary to read it)
+        if: always()
+        run: |
+          {
+            echo '### Update result'
+            echo 'Look at `coverage` (how many updates have full details), `sources` (which website worked) and `errors` / `blocked` (what failed).'
+            echo '```json'
+            cat data/meta.json 2>/dev/null || echo '{}'
+            echo
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save data
+        run: |
           git config user.name "data-bot"
           git config user.email "bot@users.noreply.github.com"
           git add data
-          git diff --cached --quiet || (git commit -m "data update" && git push)
+          if git diff --cached --quiet; then
+            echo "nothing changed"
+            exit 0
+          fi
+          git commit -m "data update"
+          for i in 1 2 3 4; do
+            git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push && exit 0
+            echo "push failed, retrying ($i)"
+            sleep $((i * 5))
+          done
+          exit 1
