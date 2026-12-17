@@ -1,4 +1,4 @@
-// Sarkari Hub updater v2 – Node 18+, zero dependencies.
+// Sarkari Hub updater v3 – Node 18+, zero dependencies.
 // Reads RSS feeds / listing pages, opens each article, extracts the facts and writes data/*.json (+ data/meta.json).
 //   node update.mjs            normal run (what the GitHub Action does)
 //   node update.mjs --clean    offline: only clean the existing data/*.json (junk links, &amp; in URLs, real post dates)
@@ -17,18 +17,25 @@ const SOURCES = env.SOURCES ? JSON.parse(env.SOURCES) : [
   { name: 'Sarkari Result', page: 'https://www.sarkariresult.com/admission/', type: 'admission' },
   { name: 'Sarkari Result', page: 'https://www.sarkariresult.com/', type: null },
   { name: 'FreeJobAlert', feed: 'https://www.freejobalert.com/feed/' },
-  { name: 'Rojgar Result', feed: 'https://www.rojgarresult.com/feed/' }
-]; // add more: { name, feed } for RSS or { name, page, type } for an HTML listing page
+  { name: 'Rojgar Result', feed: 'https://www.rojgarresult.com/feed/' },
+  // Sarkari Yojana (government schemes). flat:true = article links have a single path level (/scheme-name/)
+  { name: 'Sarkari Yojana', feed: 'https://sarkariyojana.com/feed/', type: 'yojana' },
+  { name: 'Sarkari Yojana', page: 'https://sarkariyojana.com/', type: 'yojana', flat: true, skip: 'schemes? list|list of|all time|short updates|^download' }
+]; // add more: { name, feed } for RSS or { name, page, type } for an HTML listing page. A feed that carries the whole article (content:encoded) needs no second download.
 
 const OUT = env.OUT || 'data';
-const MAXNEW = Number(env.MAXNEW) || 120;      // new articles opened per run
-const KEEP = Number(env.KEEP) || 300;          // items kept per file
-const REFRESH = Number(env.REFRESH) || 400;    // old articles re-opened per run
+const MAXNEW = Number(env.MAXNEW) || 80;       // new articles opened per run
+const KEEP = Number(env.KEEP) || 500;          // items kept per file (old ones are only removed after PRUNE_DAYS)
+const PRUNE_DAYS = Number(env.PRUNE_DAYS) || 365;
+const REFRESH = Number(env.REFRESH) || 140;    // old articles re-opened per run (kept low on purpose: too many requests get a bot blocked)
 const DAYS = Number(env.DAYS) || 90;           // how long an article is re-checked
-const CONC = Number(env.CONC) || 5;            // parallel downloads
+const CONC = Number(env.CONC) || 3;            // parallel downloads
+const GAP = Number(env.GAP_MS) || 500;         // minimum pause between two requests to the same website
+const MAXPROXY = env.MAXPROXY === undefined ? 40 : Number(env.MAXPROXY); // pages that may be read through a fallback proxy when the website blocks us
+const PROXIES = env.PROXIES ? JSON.parse(env.PROXIES) : ['https://api.allorigins.win/raw?url={u}', 'https://corsproxy.io/?{u}'];
 const BUDGET = (Number(env.BUDGET_MIN) || 12) * 60e3; // stop starting new downloads after this many ms
-const SCHEMA = 7;                              // items below this version are re-opened first
-const TYPES = ['jobs', 'admit', 'results', 'answerkey', 'admission', 'syllabus'];
+const SCHEMA = 8;                              // items below this version are re-opened first
+const TYPES = ['jobs', 'admit', 'results', 'answerkey', 'admission', 'syllabus', 'yojana'];
 const UA = env.UA || 'Mozilla/5.0 (compatible; SarkariHubBot/2.0)';
 
 /*<SHARED>*/ // pure functions, also embedded in index.html (live details). No Node APIs inside.
@@ -78,7 +85,9 @@ const kind = t => /answer key|response sheet|objection/i.test(t) ? 'answerkey'
   : /admit card|hall ticket|call letter|city (intimation|slip)|exam city/i.test(t) ? 'admit'
   : /result|merit list|score ?card|cut ?off/i.test(t) ? 'results'
   : /admission|counsell?ing|entrance|\bcuet\b|\bneet\b|\bjee\b/i.test(t) ? 'admission'
-  : /recruitment|vacanc|online form|apply|notification|bharti|posts?\b/i.test(t) ? 'jobs' : null;
+  : /recruitment|vacanc|bharti/i.test(t) ? 'jobs'
+  : /yojan[ae]|yojna|\bscheme\b|subsid(y|ies)|scholarship|pension|beneficiar|ladli|ladki|\bbima\b|samman|\bawas\b|ration card|labou?r card|e-?shram|kisan/i.test(t) ? 'yojana'
+  : /online form|apply|notification|posts?\b/i.test(t) ? 'jobs' : null;
 
 /* ---------------- date helpers ---------------- */
 const MON = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
@@ -121,6 +130,7 @@ const SEC = [
   ['skip', /related (post|job|update)s?|comments?\b|leave a reply|share (this|on)|follow us|subscribe|you may also|recent posts|popular posts|trademark|copyright|welcome to|mobile app|app\b.*sarkari|sarkari result.{0,3}(android|apple|app)|join (us|our|sarkari|rojgar)|advertis(e|ing)\b|contact us|sponsored|download the (sarkari|rojgar)|^page$|^app$|^follow/i],
   ['links', /important links|useful (important )?links|download links|direct links|quick links/i],
   ['faq', /frequently asked|\bfaqs?\b/i],
+  ['ben', /benefits?\b|features?\b|highlights?|objective|key (features|points)|about (the )?(scheme|yojana)|scheme details?|what is\b/i],
   ['dates', /important dates?|key dates?|exam schedule|^dates?\b|^schedule\b|event dates?/i],
   ['fee', /application fees?|exam fees?|fee details?|fee structure|payment of fee|^fees?\b|fee payment/i],
   ['age', /\bage (limit|details?|criteria|relaxation)\b/i],
@@ -301,6 +311,7 @@ function extract(html, pageUrl) {
     else if (k === 'pat') { if (L.length) o.pattern = L.slice(0, 16).map(x => x.slice(0, 300)); const tb = tableOf(s.t, R); if (tb) o.tables.push(tb); }
     else if (k === 'sal') { if (L.length) o.salary = L.join(' | ').slice(0, 240); const tb = tableOf(s.t, R); if (tb) o.tables.push(tb); }
     else if (k === 'phys') { const tb = tableOf(s.t, R); if (tb) o.tables.push(tb); if (L.length && o.more.length < 12) o.more.push({ t: s.t.slice(0, 90), l: L.slice(0, 20).map(x => x.slice(0, 300)) }); }
+    else if (k === 'ben') { if (L.length) o.benefits = L.slice(0, 18).map(x => x.slice(0, 320)); const tb = tableOf(s.t, R); if (tb) o.tables.push(tb); }
     else if (k === 'docs') { if (L.length) o.docs = L.slice(0, 24).map(x => x.slice(0, 200)); }
     else if (k === 'how') { if (L.length) o.howto = L.slice(0, 16).map(x => x.slice(0, 300)); }
     else if (k === 'ins') { if (L.length) o.instr = L.slice(0, 16).map(x => x.slice(0, 300)); }
@@ -373,7 +384,7 @@ function extract(html, pageUrl) {
     short, vacancies: o.vacancies || vacF, salary: o.salary || (() => { const v = first(/\b(pay scale|salary|stipend|pay level)\b/i); return SD.test(v) && !/₹|rs\b|level|pay/i.test(v) ? '' : v; })(),
     age: o.age || (ageKv ? ageKv[1].slice(0, 220) : ''), amin: o.amin || '', amax: o.amax || '', relax: o.relax || '', ageNote: o.ageNote || '',
     qualification: o.qualification || first(/qualification|eligib|education/i), eligList: o.eligList || [], selection: o.selection || first(/selection|mode of/i),
-    pattern: o.pattern || [], docs: o.docs || [], howto: o.howto || [], instr: o.instr || [], paymode: o.paymode || '',
+    pattern: o.pattern || [], benefits: o.benefits || [], docs: o.docs || [], howto: o.howto || [], instr: o.instr || [], paymode: o.paymode || '',
     dates, fee, extra: uniq(o.extra).slice(0, 40), tables: o.tables.slice(0, 8), more: o.more, faq,
     links: dedupeLinks(links).slice(0, 120), posts: o.posts || [], catvac: o.catvac || null, posted
   };
@@ -382,32 +393,76 @@ function extract(html, pageUrl) {
 
 /*</SHARED>*/
 
-/* ---------------- network: retry + backoff, never hangs ---------------- */
-const stats = { ok: 0, fail: 0, errors: {}, sample: [] };
+/* ---------------- network: polite, retries, circuit breaker, fallback proxy ---------------- */
+const stats = { ok: 0, fail: 0, errors: {}, sample: [], via: 0, blocked: [], src: {} };
 const RETRY = new Set([408, 425, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524]);
+const HS = {}; // per website: next allowed request time + how many "blocked" answers in a row
+const hs = h => HS[h] || (HS[h] = { next: 0, bad: 0, blocked: false });
+async function polite(u) {
+  const h = host(u), st = hs(h);
+  if (st.blocked) { const e = new Error('host blocked'); e.code = 'blocked'; e.retry = false; throw e; }
+  const at = Math.max(Date.now(), st.next); st.next = at + GAP;
+  if (at > Date.now()) await sleep(at - Date.now());
+  return st;
+}
 async function get(u, tries = 3) {
   for (let a = 1; ; a++) {
+    const st = await polite(u);
     try {
       const r = await fetch(u, { headers: { 'user-agent': UA, 'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 'accept-language': 'en-IN,en;q=0.9,hi;q=0.8' }, redirect: 'follow', signal: AbortSignal.timeout(30000) });
-      if (r.ok) return await r.text();
+      if (r.ok) { st.bad = 0; return await r.text(); }
       const e = new Error('HTTP ' + r.status); e.code = 'HTTP ' + r.status; e.retry = RETRY.has(r.status);
+      if (r.status === 403 || r.status === 429) { st.bad++; if (st.bad >= 6 && !st.blocked) { st.blocked = true; stats.blocked.push(host(u)); console.error('this website keeps refusing us, pausing it for this run:', host(u)); } }
       const ra = Number(r.headers.get('retry-after')); e.wait = ra > 0 ? Math.min(ra, 15) * 1000 : 0;
       throw e;
     } catch (e) {
       const retry = e.retry !== undefined ? e.retry : true; // network errors / timeouts are retried
-      if (!retry || a >= tries) { e.code = e.code || (e.name === 'TimeoutError' ? 'timeout' : String(e.cause?.code || e.message).slice(0, 40)); throw e; }
+      if (!retry || a >= tries || st.blocked) { e.code = e.code || (e.name === 'TimeoutError' ? 'timeout' : String(e.cause && e.cause.code || e.message).slice(0, 40)); throw e; }
       await sleep(e.wait || 1200 * a);
     }
+  }
+}
+let proxyUsed = 0;
+async function viaProxy(u) { // last resort when the website itself refuses us: read the page through a public proxy
+  if (proxyUsed >= MAXPROXY) { const e = new Error('proxy budget used'); e.code = 'no-proxy'; throw e; }
+  proxyUsed++; let last;
+  for (const t of PROXIES) {
+    try {
+      const r = await fetch(t.replace('{u}', encodeURIComponent(u)), { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(30000) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const txt = await r.text();
+      if (txt.length < 800 || !/<(h[1-6]|table|li|p)\b/i.test(txt)) throw new Error('empty answer');
+      stats.via++; return txt;
+    } catch (e) { last = e; }
+  }
+  throw last || new Error('proxy failed');
+}
+const altUrl = u => { try { const x = new URL(u); x.hostname = x.hostname.startsWith('www.') ? x.hostname.slice(4) : 'www.' + x.hostname; return x.href; } catch { return ''; } };
+async function fetchPage(u) {
+  try { return await get(u); }
+  catch (e0) {
+    const a = altUrl(u);
+    if (a && e0.code !== 'blocked') { try { return await get(a, 2); } catch {} }
+    try { return await viaProxy(u); } catch { throw e0; }
   }
 }
 
 /* ---------------- storage ---------------- */
 const PRE = new Map(); // article HTML that came inside an RSS feed
+const STOPW = new Set('recruitment online form apply post posts vacancy vacancies notification out released declared download now available various for of the and in to'.split(' '));
+const toks = t => new Set(String(t).toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => (w.length > 1 || /\d/.test(w)) && !STOPW.has(w)));
+const TK = new WeakMap(); const tokOf = it => TK.get(it) || (TK.set(it, toks(it.title)), TK.get(it));
+function similar(a, b) { // same exam written differently on two websites
+  let sh = 0; for (const w of a) if (b.has(w)) sh++;
+  if (sh < 3 || sh / (a.size + b.size - sh) < 0.75) return false; // strict on purpose: two different exams must never be merged
+  const ya = [...a].filter(w => /^20\d\d$/.test(w)), yb = [...b].filter(w => /^20\d\d$/.test(w));
+  return !(ya.length && yb.length && !ya.some(y => yb.includes(y)));
+}
 const norm = t => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\b(out|released|declared|download|now|available)\b/g, '').replace(/\s+/g, ' ').trim();
 const NAV = /^(home|contact|privacy|about|disclaimer|sitemap|dmca|terms|more|view all|click here|skip to content)/i;
 const NAVX = /^(sarkari result( latest)?( jobs?| admit cards?| results?| answer keys?| syllabus| admission)?|latest jobs?|admit cards?|results?|answer keys?|syllabus|admission|up scholarship)$/i;
 const SECT = /^\/(wp-content|wp-json|wp-admin|category|tag|author|feed|search|latestjob|admitcard|result|answerkey|syllabus|admission|contact|about|privacy|disclaimer)\/?$|^\/(wp-content|wp-json|wp-admin|category|tag|author|feed|search)\/|^\/page\/\d+\/?$/i;
-const listingHosts = new Set(SOURCES.filter(s => s.page).map(s => host(s.page)));
+const listingHosts = new Set(SOURCES.filter(s => s.page && !s.flat).map(s => host(s.page)));
 // an article link has no #fragment and is not a section / menu page. On the listing site itself articles live two levels deep (/2026/slug/, /bank/slug/); RSS sites may use one level (/slug/).
 const isArticleUrl = u => { try { const x = new URL(u), n = x.pathname.split('/').filter(Boolean).length; return !x.hash && n >= 1 && !SECT.test(x.pathname) && (n >= 2 || !listingHosts.has(x.hostname.replace(/^www\./, ''))); } catch { return false; } };
 const read = f => { try { return JSON.parse(fs.readFileSync(`${OUT}/${f}.json`, 'utf8')); } catch { return { updated: null, items: [] }; } };
@@ -420,6 +475,7 @@ const uniqBy = (a, f) => { const s = new Set(); return a.filter(x => { const k =
 
 // one-time / every-run cleanup of what is already stored
 function cleanItem(it) {
+  if (it.seed) return true;
   it.links = dedupeLinks((it.links || []).map(l => ({ ...l, url: decodeUrl(l.url), label: String(l.label || '').trim() })).filter(okLink)).slice(0, 200);
   it.sources = uniqBy((it.sources || [it.source]).filter(s => s && /^https?:\/\//i.test(s.url || '') && isArticleUrl(s.url)).map(s => ({ ...s, url: decodeUrl(s.url) })), s => s.url);
   if (!it.sources.length) return false;                    // not an article (e.g. "Skip to content", the listing page itself)
@@ -432,28 +488,134 @@ function cleanItem(it) {
   }
   return true;
 }
-function mergeEx(it, ex) {
+function mergeEx(it, ex, primary = true) {
   const before = JSON.stringify([it.links, it.dates, it.fee, it.posts, it.qualification, it.age]);
   const nu = new Set((ex.links || []).map(l => l.url));
   // new titles win; links that vanished from the page are kept (they may be old but real)
   it.links = dedupeLinks([...(ex.links || []), ...(it.links || []).filter(l => !nu.has(l.url) && okLink(l))]).slice(0, 200);
-  for (const k of ['dates', 'fee']) if (ex[k] && ex[k].length) it[k] = ex[k]; else it[k] = it[k] || [];
-  for (const k of ['vacancies', 'salary', 'age', 'qualification', 'selection', 'short', 'paymode', 'relax', 'ageNote', 'amin', 'amax']) if (ex[k]) it[k] = ex[k]; else if (it[k] === undefined) it[k] = '';
-  for (const k of ['eligList', 'pattern', 'docs', 'howto', 'instr', 'extra', 'tables', 'more', 'faq', 'posts']) if (ex[k] && ex[k].length) it[k] = ex[k];
-  if (ex.catvac) it.catvac = ex.catvac;
-  if (ex.posted && listingHosts.has(host(it.source.url))) { it.posted = ex.posted; it.pr = 1; }
+  for (const k of ['dates', 'fee']) { if (ex[k] && ex[k].length && (primary || !(it[k] && it[k].length >= ex[k].length))) it[k] = ex[k]; else it[k] = it[k] || []; } // another website only fills what is missing
+  for (const k of ['vacancies', 'salary', 'age', 'qualification', 'selection', 'short', 'paymode', 'relax', 'ageNote', 'amin', 'amax']) if (ex[k] && (primary || !it[k])) it[k] = ex[k]; else if (it[k] === undefined) it[k] = '';
+  for (const k of ['eligList', 'pattern', 'benefits', 'docs', 'howto', 'instr', 'extra', 'tables', 'more', 'faq', 'posts']) if (ex[k] && ex[k].length && (primary || !(it[k] && it[k].length >= ex[k].length))) it[k] = ex[k];
+  if (ex.catvac && (primary || !it.catvac)) it.catvac = ex.catvac;
+  if (primary && ex.posted && listingHosts.has(host(it.source.url))) { it.posted = ex.posted; it.pr = 1; }
   derive(it); it.v = SCHEMA; delete it.ff; delete it.fa;
   if (JSON.stringify([it.links, it.dates, it.fee, it.posts, it.qualification, it.age]) !== before) it.updated = new Date().toISOString();
 }
-const altUrl = u => { try { const x = new URL(u); x.hostname = x.hostname.startsWith('www.') ? x.hostname.slice(4) : 'www.' + x.hostname; return x.href; } catch { return ''; } };
 async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) await fn(items[i++]); })); }
 
+/* ---------------- Sarkari Yojana: well-known central schemes that are always available (news from the feeds is added on top) ---------------- */
+const SEEDS = [
+  { t: 'PM-KISAN Samman Nidhi Yojana', o: 'Ministry of Agriculture & Farmers Welfare', l: [['Official Website', 'https://pmkisan.gov.in/', 'site'], ['New Farmer Registration', 'https://pmkisan.gov.in/', 'apply']],
+    s: 'Income support for eligible farmer families, paid directly into the bank account. Always confirm the latest rules on the official portal.',
+    b: ['Income support of ₹6,000 per year for eligible farmer families', 'Paid in three equal instalments of ₹2,000 through Direct Benefit Transfer (DBT)', 'Money goes straight to the Aadhaar-linked bank account'],
+    e: ['Farmer family holding cultivable land as per the scheme rules', 'Certain categories (for example income-tax payers and institutional landholders) are not eligible'],
+    d: ['Aadhaar card', 'Bank account passbook (Aadhaar linked)', 'Land ownership records', 'Mobile number'],
+    h: ['Open the PM-KISAN portal and choose Farmers Corner', 'Select New Farmer Registration and enter Aadhaar and mobile number', 'Fill land and bank details and submit', 'Complete e-KYC so that instalments are not stopped', 'Track the status with Know Your Status'] },
+  { t: 'Ayushman Bharat PM-JAY (Health Insurance)', o: 'National Health Authority', l: [['Official Website', 'https://pmjay.gov.in/', 'site'], ['Check Eligibility / Beneficiary', 'https://beneficiary.nha.gov.in/', 'status']],
+    s: 'Cashless hospital treatment for eligible families at empanelled government and private hospitals.',
+    b: ['Health cover of up to ₹5 lakh per family per year', 'Cashless and paperless treatment at empanelled hospitals', 'Covers hospitalisation, surgery, medicines and diagnostics as per the scheme packages'],
+    e: ['Families listed in the SECC database or the state lists', 'Eligibility can be checked on the beneficiary portal with a mobile number'],
+    d: ['Aadhaar card', 'Ration card / family ID', 'Mobile number'],
+    h: ['Open the beneficiary portal and check your name with mobile number or ration card', 'If eligible, visit the nearest CSC, empanelled hospital or Ayushman Mitra', 'Complete e-KYC and get the Ayushman card']},
+  { t: 'PM Awas Yojana (Urban & Gramin) – Housing for All', o: 'Ministry of Housing & Urban Affairs / Rural Development', l: [['Official Website (Urban)', 'https://pmay-urban.gov.in/', 'site'], ['Official Website (Gramin)', 'https://pmayg.nic.in/', 'site']],
+    s: 'Financial help to build or buy a pucca house for eligible urban and rural families.',
+    b: ['Assistance for a pucca house for eligible beneficiaries', 'Interest subsidy on home loans under the urban component', 'Assistance paid in instalments linked to construction progress'],
+    e: ['Family without a pucca house as per the scheme rules', 'Income and category limits apply (EWS / LIG / MIG for urban)', 'Rural beneficiaries are selected from the permanent wait list'],
+    d: ['Aadhaar card', 'Income proof / certificate', 'Bank account details', 'Land or property documents', 'Passport size photograph'],
+    h: ['Open the official portal (Urban or Gramin)', 'Check your category and eligibility', 'Fill the online application and upload documents', 'Save the application number and track the status'] },
+  { t: 'PM Ujjwala Yojana (Free LPG Connection)', o: 'Ministry of Petroleum & Natural Gas', l: [['Official Website', 'https://www.pmuy.gov.in/', 'site'], ['Apply for New Connection', 'https://www.pmuy.gov.in/', 'apply']],
+    s: 'LPG connection for women of eligible low-income households.',
+    b: ['LPG connection in the name of an adult woman of the household', 'Support for the first refill and stove as per current scheme rules'],
+    e: ['Adult woman from an eligible poor household', 'No existing LPG connection in the household'],
+    d: ['Aadhaar card', 'Ration card / BPL proof', 'Bank account details', 'Passport size photograph'],
+    h: ['Download the application form from the portal or collect it from an LPG distributor', 'Fill it and submit with KYC documents at the distributor', 'The connection is released after verification'] },
+  { t: 'PM Jan Dhan Yojana (Zero Balance Bank Account)', o: 'Department of Financial Services', l: [['Official Website', 'https://pmjdy.gov.in/', 'site']],
+    s: 'Basic savings bank account for every household, with RuPay debit card and insurance benefits.',
+    b: ['Zero balance savings account', 'RuPay debit card with accident insurance cover', 'Direct Benefit Transfer of government payments'],
+    e: ['Any Indian citizen without a bank account'], d: ['Aadhaar card or other officially valid document', 'Passport size photograph'],
+    h: ['Visit any bank branch or Bank Mitra', 'Fill the account opening form with KYC documents', 'Receive the passbook and RuPay card'] },
+  { t: 'Atal Pension Yojana (APY)', o: 'PFRDA / Department of Financial Services', l: [['Official Website', 'https://www.jansuraksha.gov.in/', 'site']],
+    s: 'Guaranteed monthly pension after age 60 for workers in the unorganised sector.',
+    b: ['Fixed monthly pension of ₹1,000 to ₹5,000 after the age of 60, based on the contribution', 'Pension continues to the spouse and then to the nominee'],
+    e: ['Age 18 to 40 years', 'Savings bank account linked with Aadhaar / mobile number'], d: ['Aadhaar card', 'Bank account details', 'Mobile number'],
+    h: ['Visit your bank or use net banking / mobile banking', 'Choose the pension amount and fill the APY form', 'Keep enough balance for the auto-debit of the contribution'] },
+  { t: 'PM Suraksha Bima & PM Jeevan Jyoti Bima Yojana', o: 'Department of Financial Services', l: [['Official Website', 'https://www.jansuraksha.gov.in/', 'site']],
+    s: 'Low-cost accident and life insurance for bank account holders.',
+    b: ['PMSBY: accidental death and disability cover of ₹2 lakh for a small yearly premium', 'PMJJBY: life cover of ₹2 lakh for a small yearly premium'],
+    e: ['PMSBY: age 18 to 70 with a savings bank account', 'PMJJBY: age 18 to 50 with a savings bank account'], d: ['Aadhaar card', 'Bank account details'],
+    h: ['Contact your bank branch or use net banking', 'Give consent for auto-debit of the premium', 'Keep the account active so that cover continues'] },
+  { t: 'Sukanya Samriddhi Yojana', o: 'Department of Posts / Banks', l: [['Official Website', 'https://www.indiapost.gov.in/', 'site']],
+    s: 'Small savings scheme for the girl child with tax benefits.',
+    b: ['Savings account for a girl child with government-notified interest', 'Tax benefit on deposits as per Income Tax rules'],
+    e: ['Account can be opened for a girl child below 10 years of age', 'Only one account per girl child'], d: ['Birth certificate of the girl child', 'Aadhaar / ID of parent or guardian', 'Address proof', 'Passport size photographs'],
+    h: ['Visit a post office or an authorised bank', 'Fill the Sukanya Samriddhi account form', 'Make the first deposit and collect the passbook'] },
+  { t: 'PM Mudra Yojana (Business Loan)', o: 'MUDRA / Department of Financial Services', l: [['Official Website', 'https://www.mudra.org.in/', 'site']],
+    s: 'Collateral-free loans for small and micro businesses.',
+    b: ['Loans for non-farm small business under the Shishu, Kishor and Tarun categories', 'No collateral for Mudra loans'],
+    e: ['Individuals or small units with a non-farm business plan'], d: ['Aadhaar card', 'PAN card', 'Business plan / proof', 'Bank statements', 'Passport size photograph'],
+    h: ['Visit a bank, NBFC or microfinance institution', 'Submit the Mudra loan application with documents', 'Loan is sanctioned after verification'] },
+  { t: 'PM SVANidhi (Street Vendor Loan)', o: 'Ministry of Housing & Urban Affairs', l: [['Official Website', 'https://pmsvanidhi.mohua.gov.in/', 'site']],
+    s: 'Working capital loan for street vendors.',
+    b: ['Collateral-free working capital loan', 'Interest subsidy and incentive for digital transactions'], e: ['Street vendors with a vending certificate / identity card'], d: ['Aadhaar card', 'Vending certificate / letter of recommendation', 'Bank account details'],
+    h: ['Open the PM SVANidhi portal', 'Apply online with Aadhaar and vending details', 'Loan is processed through the lending institution'] },
+  { t: 'PM Vishwakarma Yojana', o: 'Ministry of MSME / Skill Development', l: [['Official Website', 'https://pmvishwakarma.gov.in/', 'site']],
+    s: 'Support for traditional artisans and craftspeople.',
+    b: ['PM Vishwakarma certificate and ID card', 'Skill training with stipend', 'Toolkit incentive and collateral-free credit support'], e: ['Artisans and craftspeople engaged in the listed traditional trades'], d: ['Aadhaar card', 'Mobile number linked with Aadhaar', 'Bank account details'],
+    h: ['Register on the official portal with Aadhaar and mobile number', 'Complete biometric / e-KYC at a CSC', 'Wait for verification and then training and benefits'] },
+  { t: 'National Scholarship Portal (NSP)', o: 'Ministry of Education', l: [['Official Website', 'https://scholarships.gov.in/', 'site']],
+    s: 'One portal for many central and state scholarships for students.',
+    b: ['Apply for many scholarship schemes on one portal', 'Scholarship money is sent directly to the student bank account'], e: ['Students as per the rules of each scholarship scheme (income, marks, category)'], d: ['Aadhaar card', 'Previous marksheet', 'Income certificate', 'Bank account details', 'Institute / bonafide certificate'],
+    h: ['Register on the portal and get the one-time registration ID', 'Login, choose the scheme and fill the application', 'Upload documents and submit before the last date', 'Institute and nodal officers verify the application'] },
+  { t: 'e-Shram Card (Unorganised Workers)', o: 'Ministry of Labour & Employment', l: [['Official Website', 'https://eshram.gov.in/', 'site']],
+    s: 'National database of unorganised workers with a Universal Account Number (UAN).',
+    b: ['e-Shram card with a 12-digit UAN', 'Accident insurance cover under PMSBY for registered workers as per scheme rules', 'Access to future welfare schemes for unorganised workers'], e: ['Unorganised worker aged 16 to 59 years', 'Not a member of EPFO / ESIC / NPS'], d: ['Aadhaar card', 'Mobile number linked with Aadhaar', 'Bank account details'],
+    h: ['Open the e-Shram portal and choose Register on e-Shram', 'Verify with Aadhaar-linked mobile number', 'Fill personal, occupation and bank details and submit'] },
+  { t: 'MGNREGA (Rural Job Guarantee)', o: 'Ministry of Rural Development', l: [['Official Website', 'https://nrega.nic.in/', 'site']],
+    s: 'Guaranteed wage employment for rural households.',
+    b: ['Up to 100 days of wage employment per rural household in a financial year', 'Wages are paid to the bank / post office account'], e: ['Adult members of a rural household willing to do unskilled manual work'], d: ['Aadhaar card', 'Passport size photograph', 'Bank account details'],
+    h: ['Apply for a Job Card at the Gram Panchayat', 'Submit a written / online request for work', 'Work is allotted within the time set by the scheme'] },
+  { t: 'PM Fasal Bima Yojana (Crop Insurance)', o: 'Ministry of Agriculture & Farmers Welfare', l: [['Official Website', 'https://pmfby.gov.in/', 'site']],
+    s: 'Crop insurance against loss from natural calamities, pests and diseases.',
+    b: ['Insurance cover for notified crops against yield loss', 'Farmer pays a low fixed premium, the rest is shared by the government'], e: ['Farmers growing notified crops in notified areas'], d: ['Aadhaar card', 'Land record / sowing certificate', 'Bank account details'],
+    h: ['Apply through the bank, CSC or the PMFBY portal before the cut-off date of the season', 'Pay the farmer share of the premium', 'Report crop loss within the time limit to claim'] },
+  { t: 'PM Surya Ghar Muft Bijli Yojana (Rooftop Solar)', o: 'Ministry of New & Renewable Energy', l: [['Official Website', 'https://pmsuryaghar.gov.in/', 'site']],
+    s: 'Subsidy for rooftop solar panels on homes.',
+    b: ['Central financial assistance for rooftop solar', 'Lower electricity bills through free solar power generation'], e: ['Household with its own house and a valid electricity connection'], d: ['Electricity bill', 'Aadhaar card', 'Bank account details', 'Roof ownership proof'],
+    h: ['Register on the official portal with state and electricity provider', 'Apply for rooftop solar and choose a registered vendor', 'After installation and inspection, subsidy is credited to the bank account'] },
+  { t: 'PMEGP (Credit-linked Subsidy for New Enterprises)', o: 'Ministry of MSME / KVIC', l: [['Official Website', 'https://www.kviconline.gov.in/pmegpeportal/', 'site']],
+    s: 'Subsidy support for starting new micro enterprises.',
+    b: ['Credit-linked subsidy on the project cost for new enterprises', 'Support for manufacturing and service units'], e: ['Individuals above 18 years and eligible institutions as per the scheme rules', 'Education / project limits apply for higher project costs'], d: ['Aadhaar card', 'PAN card', 'Project report', 'Educational / training certificate', 'Bank account details'],
+    h: ['Register on the PMEGP e-portal', 'Fill the online application with the project report', 'Bank and agency process the application'] },
+  { t: 'Stand-Up India (Loans for SC/ST & Women Entrepreneurs)', o: 'Department of Financial Services', l: [['Official Website', 'https://www.standupmitra.in/', 'site']],
+    s: 'Bank loans for first-time entrepreneurs from SC / ST and women.',
+    b: ['Bank loans between ₹10 lakh and ₹1 crore for a new enterprise', 'Handholding support through the Stand-Up Mitra portal'], e: ['SC / ST and / or women entrepreneurs aged above 18', 'Greenfield (first-time) enterprise in manufacturing, services or trading'], d: ['Aadhaar card', 'PAN card', 'Caste certificate (if applicable)', 'Business plan', 'Bank account details'],
+    h: ['Register on the Stand-Up Mitra portal', 'Prepare the project and apply for the loan online or at a bank', 'Loan is sanctioned by the bank after assessment'] },
+  { t: 'Ration Card / National Food Security Act (NFSA)', o: 'Department of Food & Public Distribution', l: [['Official Website', 'https://nfsa.gov.in/', 'site']],
+    s: 'Subsidised foodgrains for eligible households through ration cards.',
+    b: ['Subsidised foodgrains for eligible households', 'One Nation One Ration Card lets you collect ration from any state'], e: ['Households identified under the NFSA by the state government'], d: ['Aadhaar card of all family members', 'Address proof', 'Income certificate (as required by the state)', 'Passport size photographs'],
+    h: ['Apply on the food and civil supplies portal of your state', 'Upload documents and submit', 'Card is issued after verification'] },
+  { t: 'Skill India – PMKVY Free Skill Training', o: 'Ministry of Skill Development & Entrepreneurship', l: [['Official Website', 'https://www.skillindiadigital.gov.in/', 'site']],
+    s: 'Free short-term skill training with certification.',
+    b: ['Free short-term training in many job roles', 'Government-recognised certificate after assessment'], e: ['Indian youth as per the rules of each course'], d: ['Aadhaar card', 'Educational certificates', 'Bank account details', 'Passport size photograph'],
+    h: ['Register on the Skill India Digital Hub', 'Search a course and training centre near you', 'Enrol, complete the training and appear for assessment'] }
+];
+const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+function seedYojana(d) {
+  const have = new Set((d.items || []).map(i => i.id));
+  for (const x of SEEDS) {
+    const id = 'seed-' + slug(x.t); if (have.has(id)) continue;
+    const links = x.l.map(([label, url, k]) => ({ label, text: label, url, kind: k, official: true, c: 1 }));
+    d.items.push({ id, seed: 1, title: x.t, org: x.o, posted: '2025-01-01T00:00:00.000Z', pr: 1, updated: '2025-01-01T00:00:00.000Z', short: x.s, benefits: x.b, eligList: x.e, docs: x.d, howto: x.h, dates: [], fee: [], links,
+      source: { name: 'Official Portal', url: '#' }, sources: [{ name: 'Official Portal', url: '#' }], v: SCHEMA });
+  }
+}
+
 async function listPage(s) {
-  const html = await get(s.page), out = [], base = new URL(s.page);
+  const html = await fetchPage(s.page), out = [], base = new URL(s.page), skip = s.skip ? new RegExp(s.skip, 'i') : null;
   for (const m of html.matchAll(/<a\s[^>]*?href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
     let url; try { url = new URL(decodeUrl(m[1]), s.page); } catch { continue; }
     const title = strip(m[2]).replace(/\s+/g, ' ').slice(0, 200);
-    if (!/^https?:/i.test(url.protocol) || url.hostname !== base.hostname || title.length < 14 || NAV.test(title) || NAVX.test(title) || !isArticleUrl(url.href)) continue;
+    if (!/^https?:/i.test(url.protocol) || url.hostname !== base.hostname || title.length < 14 || NAV.test(title) || NAVX.test(title) || (skip && skip.test(title)) || !isArticleUrl(url.href)) continue;
     out.push({ title, link: url.href });
   }
   return out;
@@ -462,7 +624,8 @@ async function listPage(s) {
 async function main() {
   const t0 = Date.now(), deadline = t0 + BUDGET;
   fs.mkdirSync(OUT, { recursive: true });
-  const start = new Date().toISOString(), db = Object.fromEntries(TYPES.map(t => [t, read(t)]));
+  const start = new Date().toISOString(), db = Object.fromEntries(TYPES.map(t => [t, read(t)])), prevLen = Object.fromEntries(TYPES.map(t => [t, db[t].items.length]));
+  seedYojana(db.yojana);
   const known = new Set(), byTitle = new Map(), fresh = [], merges = []; let dropped = 0;
   for (const t of TYPES) {
     db[t].items = (db[t].items || []).filter(i => { if (cleanItem(i)) return true; dropped++; return false; });
@@ -471,7 +634,8 @@ async function main() {
   const add = (s, title, link, k, posted) => {
     if (!title || !link || !k || known.has(link)) return;
     known.add(link);
-    const tk = k + '|' + norm(title), old = byTitle.get(tk);
+    const tk = k + '|' + norm(title); let old = byTitle.get(tk);
+    if (!old) { const a = toks(title); old = db[k].items.find(c => !c.seed && similar(a, tokOf(c))); }
     if (old) { merges.push({ it: old, link, src: s.name }); return; } // same exam on another website: merge its links, never a second entry
     const it = { id: crypto.createHash('md5').update(link).digest('hex').slice(0, 12), title, org: title.replace(/\s*(recruitment|admit card|result|online form|notification|exam).*$/i, '').trim(), posted, updated: start, dates: [], fee: [], links: [], source: { name: s.name, url: link }, sources: [{ name: s.name, url: link }] };
     if (!s.page) it.pr = 1; // RSS publish time is real
@@ -479,26 +643,28 @@ async function main() {
   };
   await pool(SOURCES, 3, async s => {
     try {
-      if (s.page) { (await listPage(s)).forEach((a, i) => add(s, a.title, a.link, s.type || kind(a.title), new Date(Date.now() - i * 1000).toISOString())); return; }
-      const xml = await get(s.feed);
+      const sk = s.name + ' ' + (s.type || 'auto') + (s.feed ? ' feed' : ' page'), n0 = fresh.length + merges.length;
+      if (s.page) { (await listPage(s)).forEach((a, i) => add(s, a.title, a.link, s.type || kind(a.title), new Date(Date.now() - i * 1000).toISOString())); stats.src[sk] = { ok: 1, new: fresh.length + merges.length - n0 }; return; }
+      const xml = await fetchPage(s.feed);
       for (const it of xml.match(/<item[\s\S]*?<\/item>/gi) || []) {
         const title = ent(tag(it, 'title')), d = new Date(tag(it, 'pubDate'));
         const lk = decodeUrl(tag(it, 'link')), body = tag(it, 'content:encoded');
         if (body && body.length >= 1500 && lk) PRE.set(lk, body);
-        add(s, title, lk, kind(title), isNaN(d) ? new Date().toISOString() : d.toISOString());
+        add(s, title, lk, s.type || kind(title), isNaN(d) ? new Date().toISOString() : d.toISOString());
       }
-    } catch (e) { console.error('source failed', s.name, s.page || s.feed, e.code || e.message); stats.errors['source ' + (e.code || 'error')] = (stats.errors['source ' + (e.code || 'error')] || 0) + 1; }
+      stats.src[sk] = { ok: 1, new: fresh.length + merges.length - n0 };
+    } catch (e) { console.error('source failed', s.name, s.page || s.feed, e.code || e.message); stats.src[s.name + ' ' + (s.type || 'auto') + (s.feed ? ' feed' : ' page')] = { error: e.code || e.message }; stats.errors['source ' + (e.code || 'error')] = (stats.errors['source ' + (e.code || 'error')] || 0) + 1; }
   });
 
   // download queue, most useful first: 1) new articles  2) same exam from another site  3) articles that still miss data  4) oldest-checked recent articles
   const done = new Set(), queue = [];
   fresh.sort((a, b) => b.posted.localeCompare(a.posted));
   for (const it of fresh.slice(0, MAXNEW)) queue.push({ it, urls: [it.source.url] });
-  for (const m of merges.slice(0, MAXNEW)) queue.push({ it: m.it, urls: [m.link], src: m });
+  for (const m of merges.slice(0, MAXNEW)) queue.push({ it: m.it, urls: [m.link], src: m }); // the other website fills what is still missing
   const queued = new Set(queue.map(q => q.it));
   const need = it => !it.v || it.v < SCHEMA;
   const retryOk = it => !it.ff || it.ff < 5 || Date.now() - new Date(it.fa || 0) > 864e5; // failing pages are retried daily
-  const recent = Object.values(db).flatMap(d => d.items).filter(i => !queued.has(i) && Date.now() - new Date(i.posted) < DAYS * 864e5 && retryOk(i));
+  const recent = Object.values(db).flatMap(d => d.items).filter(i => !i.seed && !queued.has(i) && Date.now() - new Date(i.posted) < DAYS * 864e5 && retryOk(i));
   const a1 = recent.filter(need).sort((a, b) => b.posted.localeCompare(a.posted));
   const a2 = recent.filter(i => !need(i) && Date.now() - new Date(i.chk || 0) > (Date.now() - new Date(i.posted) < 3 * 864e5 ? 36e5 : 216e5)).sort((a, b) => String(a.chk || '').localeCompare(String(b.chk || '')));
   const refresh = [...a1, ...a2].slice(0, REFRESH);
@@ -511,8 +677,8 @@ async function main() {
       if (Date.now() > deadline) break;
       try {
         let ex = PRE.has(u) ? extract(PRE.get(u), u) : null;
-        if (!ex || (!ex.dates.length && !ex.links.length)) { let html; try { html = await get(u); } catch (e0) { const a = altUrl(u); if (!a) throw e0; try { html = await get(a, 2); } catch { throw e0; } } ex = extract(html, u); }
-        mergeEx(q.it, ex); ok = true; stats.ok++;
+        if (!ex || (!ex.dates.length && !ex.links.length)) ex = extract(await fetchPage(u), u);
+        mergeEx(q.it, ex, u === q.it.source.url); ok = true; stats.ok++;
       }
       catch (e) { stats.fail++; const c = e.code || e.message || 'error'; stats.errors[c] = (stats.errors[c] || 0) + 1; if (stats.sample.length < 8) stats.sample.push(c + ' ' + u); console.error('detail failed', u, c); }
     }
@@ -522,12 +688,15 @@ async function main() {
 
   const now = new Date().toISOString(); let changed = 0;
   for (const t of TYPES) {
-    db[t].items = db[t].items.sort((a, b) => b.posted.localeCompare(a.posted)).slice(0, KEEP);
+    const cut = Date.now() - PRUNE_DAYS * 864e5;
+    const a = db[t].items.sort((x, y) => y.posted.localeCompare(x.posted)).filter((i, ix) => ix < 150 || i.seed || new Date(i.posted) > cut).slice(0, KEEP);
+    if (prevLen[t] > 20 && a.length < prevLen[t] * 0.7) { console.error('REFUSING to shrink', t, prevLen[t], '->', a.length); stats.errors['shrink-guard ' + t] = 1; continue; } // data must never disappear
+    db[t].items = a;
     if (db[t].items.some(i => i.updated >= start) || !db[t].updated) db[t].updated = now;
     if (writeJSON(t, db[t])) changed++;
   }
   const all = Object.values(db).flatMap(d => d.items), cov = { items: all.length, opened: all.filter(i => i.v >= SCHEMA).length, withLinks: all.filter(i => i.links.length).length, withDates: all.filter(i => i.dates.length >= 2).length, withEligibility: all.filter(i => (i.eligList && i.eligList.length) || i.qualification).length };
-  const meta = { checked: now, coverage: cov, added: fresh.length, merged: merges.length, refreshed: refresh.length, opened: stats.ok, failed: stats.fail, dropped, files: changed, seconds: Math.round((Date.now() - t0) / 1000), errors: stats.errors, sample: stats.sample };
+  const meta = { checked: now, coverage: cov, sources: stats.src, blocked: stats.blocked, viaProxy: stats.via, added: fresh.length, merged: merges.length, refreshed: refresh.length, opened: stats.ok, failed: stats.fail, dropped, files: changed, seconds: Math.round((Date.now() - t0) / 1000), errors: stats.errors, sample: stats.sample };
   writeJSON('meta', meta, true);
   console.log('new items:', fresh.length, 'merged:', merges.length, 'opened:', stats.ok, 'failed:', stats.fail, 'dropped:', dropped, JSON.stringify(stats.errors));
 }
@@ -536,7 +705,7 @@ async function main() {
 function cleanOnly() {
   fs.mkdirSync(OUT, { recursive: true }); let links0 = 0, links1 = 0, drop = 0, n = 0;
   for (const t of TYPES) {
-    const d = read(t); if (!d.items.length) continue;
+    const d = read(t); if (t === 'yojana') seedYojana(d); if (!d.items.length) continue;
     links0 += d.items.reduce((a, i) => a + (i.links || []).length, 0);
     d.items = (d.items || []).filter(i => { if (cleanItem(i)) return true; drop++; return false; }).sort((a, b) => b.posted.localeCompare(a.posted));
     links1 += d.items.reduce((a, i) => a + i.links.length, 0); n += d.items.length;
