@@ -33,3 +33,10 @@ or `{ "name": "…", "page": "https://…/", "type": "jobs" }`).
 ## Good to know
 * GitHub switches off scheduled workflows of a repository with no activity for 60 days – push any commit once if the data stops.
 * Old items are never deleted before 365 days, and a run never writes a file that became much smaller (data cannot disappear).
+
+## Website features (short)
+* **Language button** (globe icon, top of every page): English (default) or हिन्दी. Fixed texts, dates and titles are translated
+  inside the site; the free text of notices is translated by the Google translate widget (needs internet, loaded only when Hindi is chosen).
+* **Footer on every page** with the Instagram contact (@mr_gt_rao) and the source link of the update.
+* **Sections:** Latest Form, Admit Card, Result, Answer Key, Admission, Syllabus, Sarkari Yojana, Documents, 10th/ITI, Outsourcing.
+* **Newest first** in every list; the last good copy of every list is kept in the browser, so data never disappears.
