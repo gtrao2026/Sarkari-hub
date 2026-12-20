@@ -5,7 +5,7 @@
 |------|-------|
 | `index.html`, `sw.js`, `manifest.webmanifest`, icons | repository root (next to each other) |
 | `scraper/update.mjs` | the updater (the workflow runs `node scraper/update.mjs`) |
-| `.github/workflows/update.yml` | the schedule (every 30 minutes) |
+| `.github/workflows/update.yml` | the schedule (every 15 minutes) |
 | `data/*.json` | created / updated by the updater (jobs, admit, results, answerkey, admission, syllabus, yojana, meta) |
 
 ## First run (important)
