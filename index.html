@@ -552,6 +552,8 @@ body{top:0!important}
 @media(max-width:430px){.hd{gap:4px}.hd .btn,.hd #vm,.hd #fa,.hd .lgb{padding:8px 8px}}
 @media(max-width:340px){.hd{gap:3px;padding-left:6px;padding-right:6px}.hd .btn,.hd #vm,.hd #fa,.hd .lgb{padding:8px 6px}.brand b{font-size:.9rem}.hd .logo{width:28px;height:28px;border-radius:9px}.brand{gap:6px}}
 
+/* v7: old updates */
+.pl.old{background:rgba(120,113,108,.18);color:var(--mu)}
 /* v6: scroll arrows, alerts, contact rows, back-to-top */
 .sw{position:relative;min-width:0}
 .sw.sw-dn{flex:1;display:flex}.sw.sw-dn>.dn{flex:1;min-width:0}
@@ -598,7 +600,7 @@ body{top:0!important}
   var F0 = window.fetch.bind(window);
   window.__shSrc = {};
   var T1 = /\bssc\b|cgl|chsl|\bmts\b|rrb|railway|ntpc|group d|\balp\b|upsc|uppsc|upsssc|bpsc|\bpcs\b|police|constable|\bib\b|intelligence bureau|acio|isro|drdo|\btet\b|ctet|uptet|teacher|\bkvs\b|\bnvs\b|ibps|\bsbi\b|\brbi\b|neet|jee|cuet|\bnda\b|\bcds\b|agniveer|army|navy|air force|bsf|crpf|cisf|itbp|lekhpal|patwari|india post|\bgds\b/i;
-  var CITY = /city|intimation|slip/i;
+  var CITY = /\b(exam city|city intimation|city slip|intimation slip|city details|exam centre details?)\b/i;
 
   function norm(s) {
     return String(s || '').toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g, ' ')
@@ -1290,10 +1292,62 @@ var $=function(i){return document.getElementById(i)},TOOL='https://pdflytools.gi
 var TABS=[['all','All','layers'],['jobs','Latest Form','file'],['admit','Admit Card','id'],['results','Result','chart'],['key','Answer Key','key'],['admission','Admission','cap'],['syllabus','Syllabus','book'],['yojana','Sarkari Yojana','wallet'],['iti','10th / ITI Pass','tools'],['outsrc','Outsourcing','users'],['docs','Documents','file']],VIEWS=['all','jobs','admit','results','key','admission','syllabus','yojana','iti','outsrc','docs','saved','exams'];
 var FILE={jobs:'jobs',admit:'admit',results:'results',key:'answerkey',admission:'admission',syllabus:'syllabus',yojana:'yojana'},TN={jobs:'Latest Form',admit:'Admit Card',results:'Result',key:'Answer Key',admission:'Admission',syllabus:'Syllabus',yojana:'Sarkari Yojana'};
 var BXC={jobs:'#4338ca',admit:'#0e7490',results:'#047857',key:'#b45309',admission:'#be185d',syllabus:'#0f766e',yojana:'#7c3aed'},BXI={jobs:'file',admit:'id',results:'chart',key:'key',admission:'cap',syllabus:'book',yojana:'wallet'};
-var ADM=[['All',null,''],['Exam City / Slip',/city|intimation|slip/i,'pin'],['Admit Card',/admit card|hall ticket|call letter/i,'id']],CITY=/city|intimation|slip/i;
-var CATS=[['All',null,''],['Last Date Soon','soon','hour'],['Railway',/railway|rrb|rrc|ntpc|group d|alp/i,'trend'],['Bank',/bank|ibps|sbi|rbi|nabard|clerk|\bpo\b/i,'bank'],['SSC',/\bssc\b|cgl|chsl|mts|\bgd\b/i,'file'],['Police / Defence',/police|constable|army|navy|air ?force|agniveer|capf|bsf|crpf|cisf|itbp|nda|cds|\bsi\b/i,'shield'],['Teaching / TET',/teacher|\btet\b|ctet|uptet|kvs|nvs|\bpgt\b|\btgt\b|\bprt\b|professor|lecturer/i,'cap'],['UPSC / PSC',/upsc|\bpsc\b|pcs|bpsc|uppsc|mppsc|rpsc/i,'book'],['Medical',/nurs|medical|aiims|health|\bnhm\b|pharma/i,'user'],['Entrance',/neet|jee|cuet|entrance|\bgate\b|\bcat\b|clat|ugc|\bnet\b|polytechnic/i,'cap']];
-var ITI=/\biti\b|10th|10\+|matric|8th|10 pass|tradesman|apprentice|technician|workshop|\bmts\b|multi.?tasking|peon|driver|constable|group d|lineman|helper|fireman|attendant|trade\b/i,OUTS=/outsourc|contract|temporary|daily wage|samvida|manpower|walk.?in|ad.?hoc|guest|consultant|engagement|part.?time|locum|\bnhm\b|anganwadi|rojgar sahayak|shiksha mitra|fixed term|deputation/i;
-var STS=[['Andhra Pradesh',/andhra|appsc/i],['Arunachal Pradesh',/arunachal/i],['Assam',/assam|apsc|slprb|adre/i],['Bihar',/bihar|bpsc|bssc|bsssc|csbc/i],['Chhattisgarh',/chhattisgarh|cgpsc|vyapam|\bcg\b/i],['Goa',/\bgoa\b/i],['Gujarat',/gujarat|gpsc|gsssb|gseb/i],['Haryana',/haryana|hssc|hpsc|htet/i],['Himachal Pradesh',/himachal|hppsc|hpru|\bhp\b/i],['Jharkhand',/jharkhand|jssc|jpsc/i],['Karnataka',/karnataka|kpsc|\bkea\b/i],['Kerala',/kerala|ktet/i],['Madhya Pradesh',/madhya pradesh|mppsc|mpesb|\bmp\b/i],['Maharashtra',/maharashtra|mpsc|mahatet|mahagenco/i],['Manipur',/manipur/i],['Meghalaya',/meghalaya/i],['Mizoram',/mizoram/i],['Nagaland',/nagaland/i],['Odisha',/odisha|orissa|opsc|ossc|osssc/i],['Punjab',/punjab|ppsc|pstet|pssb/i],['Rajasthan',/rajasthan|rpsc|rsmssb|rssb|reet/i],['Sikkim',/sikkim/i],['Tamil Nadu',/tamil|tnpsc|tntet|\btn\b/i],['Telangana',/telangana|tspsc|tgpsc/i],['Tripura',/tripura/i],['Uttar Pradesh',/uttar pradesh|uppsc|upsssc|uppbpb|uptet|\bup\b/i],['Uttarakhand',/uttarakhand|ukpsc|uksssc|utet/i],['West Bengal',/west bengal|wbpsc|wbssc|wbp\b|\bwb\b/i],['Delhi',/delhi|dsssb|ndmc/i],['Jammu & Kashmir',/jammu|kashmir|jkssb|jkpsc|j&k/i],['Ladakh',/ladakh/i],['Chandigarh',/chandigarh/i],['Puducherry',/puducherry|pondicherry/i],['Andaman & Nicobar',/andaman/i],['Lakshadweep',/lakshadweep/i],['Dadra, Nagar Haveli & Daman Diu',/dadra|daman|diu\b/i]],sidx=-1;
+var ADM=[['All',null,''],['Exam City / Slip',/\b(exam city|city intimation|city slip|intimation slip|city details|exam centre details?)\b/i,'pin'],['Admit Card',/admit card|hall ticket|call letter/i,'id']],CITY=/\b(exam city|city intimation|city slip|intimation slip|city details|exam centre details?)\b/i;
+/* ---------- Classifier: one place that decides category, state and age of every update ---------- */
+var STW='andhra|arunachal|assam|bihar|chhattisgarh|goa|gujarat|haryana|himachal|jharkhand|karnataka|kerala|madhya pradesh|maharashtra|manipur|meghalaya|mizoram|nagaland|odisha|orissa|punjab|rajasthan|sikkim|tamil nadu|telangana|tripura|uttar pradesh|uttarakhand|west bengal|bengal|delhi|jammu|kashmir|ladakh|chandigarh|puducherry|andaman|lakshadweep|AP|TS|MH|UP|MP|HP|JK|WB|TN|KA|KL|BR|JH|CG|GJ|RJ|HR|PB|UK|OD';
+var RX={
+  railway:/\b(railways?|rrb|rrc|rpf|rpsf|ntpc|alp|loco pilot|irctc|konkan railway|dfccil|rites|ircon|rvnl|cris|rail wheel|rdso|icf|clw|dlw)\b/i,
+  bank:/\b(banks?|ibps|sbi|rbi|nabard|sidbi|idbi|ippb|exim|gramin bank|grameen bank|regional rural banks?|rural bank)\b/i,
+  police:/\b(police|constable|sub[- ]?inspector|si|army|navy|air ?force|agniveer|agnipath|capf|bsf|crpf|cisf|itbp|ssb|nsg|assam rifles|coast guard|defence|military|jail warder|jail prahari|prison warder|warder|fireman|home guard|nda|cds|afcat|territorial army|gd constable)\b/i,
+  teach:/\b(teachers?|tet|ctet|uptet|htet|reet|stet|mahatet|tntet|ktet|pstet|tgt|pgt|prt|lecturers?|professor|assistant professor|principal|kvs|nvs|b\.?ed|d\.?el\.?ed|guest faculty|shikshak|acharya)\b/i,
+  psc:/\b(upsc|[a-z]{1,5}psc|psc|public service commission|civil services|ias|ips|pcs|cse)\b/i,
+  med:/\b(nurses?|nursing|medical|aiims|health|nhm|nrhm|pharmacists?|pharmacy|doctors?|mbbs|paramedical|anm|gnm|hospital|dental|ayush|icmr|esic|lab technician|cho|mlhp)\b/i,
+  ent:/\b(neet|jee|jee ?main|jeemain|jee ?advanced|nchm ?jee|nchmjee|cuet|entrance|clat|cmat|nift|nid|ncet|bitsat|polytechnic|jnvst|ugc[- ]?net|csir[- ]?net|nta[- ]?net)\b|\b(iti )?cat\s+(admission|entrance)|\bgate\s+(20\d\d|exam|result|admit|score)|\bcat\s+(20\d\d|exam|result|admit)|\bnet\s+(20\d\d|exam|result|admit|dec|june)/i
+};
+var SSC_EXAM=/\b(cgl|chsl|mts|gd|cpo|je|jht|steno|stenographer|selection post|phase|tier|junior hindi|constable|combined|multi[- ]?tasking|delhi police|exam)\b/i;
+var SSC_STATE=new RegExp('\\b(?:'+STW+')\\s+(?:ssc|staff selection)','i');
+function isSSC(t){
+  var st=/\bstaff selection commission\b/i.test(t),w=/\bssc\b/i.test(t);
+  if(!st&&!w){return /\b(cgl|chsl)\b/i.test(t)}
+  if(SSC_STATE.test(t)&&!st)return false;                       /* Bihar SSC, Odisha SSC, AP SSC (board) ... */
+  if(st)return true;
+  if(/\b(10th|class|board|sslc|hsc|matriculation|supplementary|hall ticket 10)\b/i.test(t)&&!/\b(cgl|chsl|cpo|mts)\b/i.test(t))return false;
+  return SSC_EXAM.test(t)}
+function isRailway(t){
+  if(/\b(ibps|regional rural|gramin|grameen|rural bank)\b/i.test(t))return false;               /* IBPS RRB is a bank */
+  if(/\bmetro\b/i.test(t)&&!/\b(railways?|rrb|rrc)\b/i.test(t))return false;
+  if(/\bgroup[- ]?d\b/i.test(t))return /\b(railways?|rrb|rrc)\b/i.test(t);
+  return RX.railway.test(t)}
+function isBank(t){return RX.bank.test(t)&&!/\b(blood|seed|food|eye|gene|sperm|milk|knowledge|question)\s+bank\b/i.test(t)&&!/\bsbi\s+(life|general)\b/i.test(t)||/\b(ibps|sbi)\b/i.test(t)}
+function isPolice(t){return RX.police.test(t)&&!/\bssb\b(?!\s+(constable|exam|recruit))/i.test(t)||/\bpolice\b/i.test(t)}
+var STATES=[['Andhra Pradesh',/\b(andhra|appsc|ap(?= (police|dsc|tet|ssc|eamcet|gram|mega|high court|rtc|transco)))\b/i],['Arunachal Pradesh',/\barunachal\b/i],['Assam',/\b(assam|apsc|slprb|adre|dibrugarh|gauhati)\b/i],['Bihar',/\b(bihar|bpsc|bssc|bsssc|csbc|bpssc|bihar police|btsc|bsphcl)\b/i],['Chhattisgarh',/\b(chhattisgarh|cgpsc|cgvyapam|vyapam|cg (police|vyapam|tet|pet)|cgpeb)\b/i],['Goa',/\bgoa\b/i],['Gujarat',/\b(gujarat|gpsc|gsssb|gseb|gpssb|gsrtc|ojas)\b/i],['Haryana',/\b(haryana|hssc|hpsc|htet|hpscs?|hartron|hsscc)\b/i],['Himachal Pradesh',/\b(himachal|hppsc|hpru|hpssc|hpbose|hp (police|tet|pwd))\b/i],['Jharkhand',/\b(jharkhand|jssc|jpsc|jac)\b/i],['Karnataka',/\b(karnataka|kpsc|kea|ksp|kpte)\b/i],['Kerala',/\b(kerala|ktet|kerala psc|kpsc kerala)\b/i],['Madhya Pradesh',/\b(madhya pradesh|mppsc|mpesb|mp (police|tet|vyapam|board|high court)|mpbse|vyapam)\b/i,/\bMP\b/],['Maharashtra',/\b(maharashtra|mpsc|mahatet|mahagenco|mahadiscom|mhada|mah)\b/i],['Manipur',/\bmanipur\b/i],['Meghalaya',/\bmeghalaya\b/i],['Mizoram',/\bmizoram\b/i],['Nagaland',/\bnagaland\b/i],['Odisha',/\b(odisha|orissa|opsc|ossc|osssc|ossc|bseodisha|chse odisha)\b/i],['Punjab',/\b(punjab|ppsc|pstet|pssb|pspcl|pseb)\b/i],['Rajasthan',/\b(rajasthan|rpsc|rsmssb|rssb|reet|rsscb|rajasthan police)\b/i],['Sikkim',/\bsikkim\b/i],['Tamil Nadu',/\b(tamil nadu|tamilnadu|tnpsc|tntet|tnusrb|tn (police|tet|eb)|tangedco|tnebr?)\b/i,/\bTN\b/],['Telangana',/\b(telangana|tspsc|tgpsc|tgsrtc|tsrtc|tstet|tg (police|tet))\b/i],['Tripura',/\btripura\b/i],['Uttar Pradesh',/\b(uttar pradesh|uppsc|upsssc|uppbpb|uptet|upsc? police|up police|uppcl|upsrtc|upesssc|upessc|upmsp|lucknow|up (board|tet|lekhpal|si|constable))\b/i,/\bUP\b(?!\s+(to|and)\b)/],['Uttarakhand',/\b(uttarakhand|ukpsc|uksssc|utet|ukssssc|ukpsssc|uttrakhand)\b/i],['West Bengal',/\b(west bengal|wbpsc|wbssc|wbp|wbpolice|kolkata police|wb (police|tet|ssc))\b/i,/\bWB\b/],['Delhi',/\b(delhi|dsssb|ndmc|mcd|dmrc)\b/i],['Jammu & Kashmir',/\b(jammu|kashmir|jkssb|jkpsc|j&k|jk (bank|police|ssb))\b/i],['Ladakh',/\bladakh\b/i],['Chandigarh',/\bchandigarh\b/i],['Puducherry',/\b(puducherry|pondicherry)\b/i],['Andaman & Nicobar',/\bandaman\b/i],['Lakshadweep',/\blakshadweep\b/i],['Dadra, Nagar Haveli & Daman Diu',/\b(dadra|daman|diu)\b/i]];
+var ITI_IN=/\b(iti|ncvt|scvt|10th|tenth|matric(ulation)?|8th|10 pass|tradesman|apprentices?|lineman|workshop|helper|peon|attendant|fireman|mts|multi[- ]?tasking|driver|group[- ]?d|safai|chowkidar|sweeper|cook|khalasi|porter|mazdoor|labou?rer|orderly)\b/i;
+var ITI_OUT=/\b(graduates?|graduation|degree|diploma|b\.?tech|m\.?tech|b\.?e|engineers?|managers?|officers?|professors?|lecturers?|scientists?|doctors?|mbbs|directors?|pgt|tgt|assistant professor|junior engineer|je|clerks?|stenographers?|accountants?|analysts?|architects?|surveyors?|librarians?|research|fellow|consultants?)\b/i;
+var OUT_RX=/\b(outsourc\w*|contract(ual)?|temporary|daily wage|samvida|manpower|walk[- ]?in|ad[- ]?hoc|guest|consultants?|engagement|part[- ]?time|locum|nhm|anganwadi|rojgar sahayak|shiksha mitra|fixed term|deputation|on contract)\b/i;
+function titleYear(t){var m,y=0,re=/\b(20\d\d)(?:\s*[-\u2013\/]\s*(\d{2,4}))?\b/g;while((m=re.exec(t))){var a=+m[1],b=m[2]?(m[2].length===2?Math.floor(a/100)*100+(+m[2]):+m[2]):a;if(b<a)b=a;if(b>y)y=b}return y}
+function classify(x){
+  var t=String(x.title||''),c={};
+  var tt=t;
+  if(isRailway(tt))c.railway=1;
+  if(isBank(tt))c.bank=1;
+  if(isSSC(tt))c.ssc=1;
+  if(isPolice(tt))c.police=1;
+  if(RX.teach.test(tt))c.teach=1;
+  if(RX.psc.test(tt)&&!c.ssc&&!/\bssc\b/i.test(tt))c.psc=1;
+  if(RX.med.test(tt))c.med=1;
+  if(RX.ent.test(tt))c.ent=1;
+  var q=(x.qualification||'')+' '+((x.eligList||[]).join(' '));
+  var iti=ITI_IN.test(t)&&!ITI_OUT.test(t);
+  if(!iti&&/\b(10th|matric|8th|iti|10 pass)\b/i.test(q)&&!/\b(graduate|degree|diploma|12th|b\.?tech)\b/i.test(q))iti=true;
+  if(iti)c.iti=1;
+  if(OUT_RX.test(tt))c.outs=1;
+  var st=[];STATES.forEach(function(s,i){if(s[1].test(tt)||(s[2]&&s[2].test(tt)))st.push(i)});
+  x._c=c;x._st=st;return x}
+function effTime(x){var p=new Date(x.posted).getTime();if(!isFinite(p))p=0;var ty=titleYear(String(x.title||'')),ny=new Date().getFullYear();
+  if(ty&&(ty<=ny-2||(ty===ny-1&&!x.pr&&new Date().getMonth()>=2))){var e=new Date(ty,11,31).getTime();x._old=ty;return Math.min(p,e)}
+  x._old=0;return p}
+var CATS=[['All',null,''],['Last Date Soon','soon','hour'],['Railway','railway','trend'],['Bank','bank','bank'],['SSC','ssc','file'],['Police / Defence','police','shield'],['Teaching / TET','teach','cap'],['UPSC / PSC','psc','book'],['Medical','med','user'],['Entrance','ent','cap']];
+var STS=STATES,sidx=-1;
 function cats(){return tab==='admit'?ADM.concat(CATS.slice(2)):CATS}
 var LB={apply:'Apply Link',pay:'Fee Payment Link',login:'Login Link',status:'Application Status Link',correction:'Correction / Edit Link',admit:'Admit Card Download Link',city:'Exam City Link',result:'Result Link',cutoff:'Cutoff Link',key:'Answer Key Download Link',notice:'Notification Link',syllabus:'Syllabus Link',site:'Official Website Link'};
 var IC={apply:'send',pay:'wallet',login:'lock',status:'clock',correction:'edit',admit:'id',city:'pin',result:'chart',cutoff:'trend',key:'key',notice:'file',syllabus:'book',site:'globe'};
@@ -1326,7 +1380,7 @@ function quickFacts(x,org){var T=String(x.title),f=[],m;f.push({label:'Organizat
 function ct(s,n){s=String(s);return s.length>n?s.slice(0,n).replace(/\s+\S*$/,'')+'\u2026':s}
 function srcU(x){return x&&x.source&&/^https?:\/\//i.test(x.source.url||'')?x.source.url:''}
 function pop(x){var s=0;if(HOT.test(x.title)||/\bib\b|isro|drdo|acio|uppsc|bpsc|rbi|india post|\bgds\b/i.test(x.title))s+=40;var n=parseInt(String(x.vacancies||'').replace(/\D/g,''),10)||0;if(n)s+=Math.min(30,Math.log10(n+1)*9);s+=Math.max(0,30-(Date.now()-new Date(x.posted))/36e5/12);if(/admit card|result/i.test(x.title))s+=8;var l=left(x);if(l!==null&&l>=0&&l<=10)s+=10;return s}
-function trending(n){var a=everything().filter(function(x){return Date.now()-new Date(x.posted)<60*864e5});if(a.length<n)a=everything();return a.map(function(x){return{x:x,s:pop(x)}}).sort(function(a,b){return b.s-a.s}).slice(0,n).map(function(o){return o.x})}
+function trending(n){var a=everything().filter(function(x){return!x._old&&Date.now()-effOf(x)<60*864e5});if(a.length<n)a=everything();return a.map(function(x){return{x:x,s:pop(x)}}).sort(function(a,b){return b.s-a.s}).slice(0,n).map(function(o){return o.x})}
 var GEN=/^(click( here| below)?|here|link|download( link| here)?|view|open|visit|get|check|go|official( website| site)?|website|home( page)?|direct link|apply( here| now)?|login( here)?)$/i,AGG=/sarkariresults?\.|rojgar|freejob|generatepress|wordpress|gravatar/i;
 var FT={apply:'Apply Online',login:'Login / Registration',pay:'Fee Payment',status:'Download Application Status',correction:'Apply Online Form Correction',city:'Download Exam City Slip',admit:'Download Admit Card',key:'Download Answer Key',result:'Check Result',cutoff:'Download Cutoff Marks',notice:'Download Official Notification',syllabus:'Download Syllabus',site:'Official Website'};
 function lstr(v){return v==null||typeof v==='object'?'':String(v).replace(/\s+/g,' ').trim()}
@@ -1402,7 +1456,7 @@ function nm(u){try{var p=decodeURIComponent(new URL(u).pathname).split('/').filt
 /* Telegram exam alerts: put your bot username here (without @), e.g. var TG_BOT='SarkariHubAlertsBot'; leave empty to hide the button */
 var TG_BOT='';
 function tgBanner(){var b=$('tgb');if(!b)return;if(!TG_BOT){b.innerHTML='';return}var u='https://t.me/'+encodeURIComponent(TG_BOT)+'?start=web';b.innerHTML='<a class="tgc" href="'+u+'" target="_blank" rel="noopener"><span class="tgi">'+I('send')+'</span><span class="tgt"><b>Get your exam updates on Telegram</b><small>Choose your exams once. Notification, admit card, answer key, result and more arrive in your chat.</small></span><span class="tgb2">Start Bot</span></a>';var f=$('tgf');if(f){f.setAttribute('href',u);f.hidden=false}}
-function applyFeed(t,j){var its=j.items||[];if(seen[t]&&seen[t]===j.updated&&DB[t].length&&DB[t].length===its.length)return true;DB[t]=its.filter(function(i){return i&&i.title}).map(function(i){i._t=t;try{return sane(i)}catch(e){i.dates=i.dates||[];i.fee=i.fee||[];i.extra=i.extra||[];i.posts=i.posts||[];return i}});seen[t]=j.updated;return true}
+function applyFeed(t,j){var its=j.items||[];if(seen[t]&&seen[t]===j.updated&&DB[t].length&&DB[t].length===its.length)return true;DB[t]=its.filter(function(i){return i&&i.title}).map(function(i){i._t=t;var r;try{r=sane(i)}catch(e){i.dates=i.dates||[];i.fee=i.fee||[];i.extra=i.extra||[];i.posts=i.posts||[];r=i}try{classify(r);r._eff=effTime(r)}catch(e2){r._c={};r._st=[];r._eff=new Date(r.posted).getTime()||0;r._old=0}return r});seen[t]=j.updated;return true}
 function load(t){return fetch('data/'+FILE[t]+'.json').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){return applyFeed(t,j)}).catch(function(){return false})}
 /* instant first paint: show the copy saved in this browser while the new data downloads */
 function warm(){if(!window.__shIdbGet)return Promise.resolve();return Promise.all(Object.keys(FILE).map(function(t){return window.__shIdbGet('feed:'+FILE[t]).then(function(c){if(c&&c.items&&c.items.length&&!DB[t].length){applyFeed(t,c);return 1}return 0}).catch(function(){return 0})})).then(function(r){if(r.some(Boolean)){LOADED=true;var u=Object.keys(seen).map(function(k){return seen[k]}).filter(Boolean).sort().pop();UPD=UPD||u||'';draw();updTxt()}})}
@@ -1503,10 +1557,12 @@ function fetchAll(){
     else toast('\u2713 All fetched \u00b7 '+Object.keys(FILE).map(function(k){return TN[k]+' '+DB[k].length}).join(' \u00b7 ')+(nw?' \u00b7 '+nw+' new':' \u00b7 no new updates'),6500)
   }).catch(function(){window.__shForce=false;toast('Fetch failed. Please try again.',4000)}).then(function(){BUSY=false;b.classList.remove('spin');b.disabled=false})}
 function everything(){var a=[];Object.keys(DB).forEach(function(t){a=a.concat(DB[t])});return a}
-function nwest(a,b){return String(b.posted).localeCompare(String(a.posted))||String(b.updated||'').localeCompare(String(a.updated||''))}
-function cur(){if(tab==='iti'||tab==='outsrc'){var R=tab==='iti'?ITI:OUTS;return everything().filter(function(x){return R.test(x.title)}).sort(function(a,b){return b.posted.localeCompare(a.posted)})}if(tab==='saved')return everything().filter(function(x){return saved[x.id]}).sort(function(a,b){return b.posted.localeCompare(a.posted)});if(tab==='all')return everything().sort(function(a,b){return b.posted.localeCompare(a.posted)});return(DB[tab]||[]).slice().sort(nwest)}
-function card(x){var fresh=Date.now()-new Date(x.posted)<48*36e5,l=left(x);
-  return'<div class="it" data-id="'+esc(x.id)+'"><button class="bk'+(saved[x.id]?' on':'')+'" data-bk="'+esc(x.id)+'" aria-label="Save">'+I('star',saved[x.id]?'f':'')+'</button><div class="t">'+esc(x.title)+'</div><div class="pills">'+(fresh?'<span class="pl n">NEW</span>':'')+(TOP[x.id]?'<span class="pl hot">'+I('trend')+'Trending</span>':'')+(l!==null&&l>=0&&l<=7?'<span class="pl d">'+I('hour')+(l?l+' days left':'Last date today')+'</span>':'')+(l!==null&&l<0&&(x._t==='jobs'||x._t==='admission')?'<span class="pl cl">'+I('hour')+'Closed</span>':'')+(!DB[tab]?'<span class="pl">'+TN[x._t]+'</span>':'')+(x.vacancies?'<span class="pl">'+I('users')+esc(x.vacancies)+'</span>':'')+(AL.kw.length&&alMatch(x)?'<span class="pl al">'+I('bell')+'Alert</span>':'')+(x._nodate?'':'<span class="pl g">'+I('clock')+dt(x.posted)+' · '+ago(x.posted)+'</span>')+(function(){var v=std(x).o.last;return v?'<span class="pl g">'+I('cal')+'Last Date: '+esc(v)+'</span>':''})()+'</div></div>'}
+function effOf(x){return x._eff!=null?x._eff:(new Date(x.posted).getTime()||0)}
+function inCat(x,f){return typeof f==='string'?!!(x._c&&x._c[f]):f.test(x.title)}
+function nwest(a,b){return(effOf(b)-effOf(a))||String(b.updated||'').localeCompare(String(a.updated||''))}
+function cur(){if(tab==='iti'||tab==='outsrc'){var K=tab==='iti'?'iti':'outs';return everything().filter(function(x){return x._c&&x._c[K]}).sort(nwest)}if(tab==='saved')return everything().filter(function(x){return saved[x.id]}).sort(nwest);if(tab==='all')return everything().sort(nwest);return(DB[tab]||[]).slice().sort(nwest)}
+function card(x){var fresh=!x._old&&Date.now()-effOf(x)<48*36e5,l=left(x);
+  return'<div class="it" data-id="'+esc(x.id)+'"><button class="bk'+(saved[x.id]?' on':'')+'" data-bk="'+esc(x.id)+'" aria-label="Save">'+I('star',saved[x.id]?'f':'')+'</button><div class="t">'+esc(x.title)+'</div><div class="pills">'+(fresh?'<span class="pl n">NEW</span>':'')+(x._old?'<span class="pl old">Old \u00b7 '+x._old+'</span>':'')+(TOP[x.id]?'<span class="pl hot">'+I('trend')+'Trending</span>':'')+(l!==null&&l>=0&&l<=7?'<span class="pl d">'+I('hour')+(l?l+' days left':'Last date today')+'</span>':'')+(l!==null&&l<0&&(x._t==='jobs'||x._t==='admission')?'<span class="pl cl">'+I('hour')+'Closed</span>':'')+(!DB[tab]?'<span class="pl">'+TN[x._t]+'</span>':'')+(x.vacancies?'<span class="pl">'+I('users')+esc(x.vacancies)+'</span>':'')+(AL.kw.length&&alMatch(x)?'<span class="pl al">'+I('bell')+'Alert</span>':'')+(x._nodate?'':'<span class="pl g">'+I('clock')+dt(x.posted)+' · '+ago(x.posted)+'</span>')+(function(){var v=std(x).o.last;return v?'<span class="pl g">'+I('cal')+'Last Date: '+esc(v)+'</span>':''})()+'</div></div>'}
 function stDraw(){$('stb').innerHTML=I('pin')+'<span>'+(sidx<0?'All States':STS[sidx][0])+'</span>';$('stp').innerHTML='<button class="chip'+(sidx<0?' on':'')+'" data-s="-1">All States</button>'+STS.map(function(a,i){return'<button class="chip'+(i===sidx?' on':'')+'" data-s="'+i+'">'+a[0]+'</button>'}).join('')}
 function wDraw(){var A=DB.admit,F=function(a){return a[0]},W=[['All Form','#f26b2b',F(DB.jobs),'jobs'],['All Admit Card','#6b4333',F(A.filter(function(x){return!CITY.test(x.title)})),'admit'],['All Result','#d9770b',F(DB.results),'results'],['All Answer Key','#c8431f',F(DB.key),'key'],['All Exam City','#e5554a',F(A.filter(function(x){return CITY.test(x.title)})),'admit'],['All Admission','#be185d',F(DB.admission),'admission'],['All Syllabus','#0f766e',F(DB.syllabus),'syllabus'],['Sarkari Yojana','#7c3aed',F(DB.yojana),'yojana'],['All Trending','#3a241a',trending(1)[0],'all']];
   $('wg').innerHTML=W.map(function(w){var x=w[2];return'<div class="tile" style="background:'+w[1]+'"'+(x?' data-id="'+esc(x.id)+'" role="button" tabindex="0"':'')+'><span class="tt">'+(x?esc(x.title):'Coming soon')+'</span><button class="all" data-go="'+w[3]+'">'+w[0]+'</button></div>'}).join('')}
@@ -1550,10 +1606,10 @@ function draw(){
   if(ex){exDraw();return}
   $('chips').innerHTML='<button class="chip al'+(AL.only&&AL.kw.length?' on':'')+'" data-al="1">'+I('bell')+'My Alerts'+(AL.kw.length?' <b>'+AL.kw.length+'</b>':'')+'</button>'+cats().map(function(c,i){return'<button class="chip'+(i===cat?' on':'')+'" data-c="'+i+'">'+(c[1]==='soon'?I('hour'):'')+c[0]+'</button>'}).join('');
   var q=$('q').value.trim().toLowerCase(),f=cats()[cat][1];TOP={};trending(8).forEach(function(x){TOP[x.id]=1});
-  var L=cur().filter(function(x){var l=left(x);return(sidx<0||STS[sidx][1].test(x.title))&&(!f||(f==='soon'?(l!==null&&l>=0&&l<=7):f.test(x.title)))&&(!q||x.title.toLowerCase().indexOf(q)>-1)});
+  var L=cur().filter(function(x){var l=left(x);return(sidx<0||(x._st&&x._st.indexOf(sidx)>=0))&&(!f||(f==='soon'?(l!==null&&l>=0&&l<=7&&!x._old):inCat(x,f)))&&(!q||x.title.toLowerCase().indexOf(q)>-1)});
   if(AL.only&&AL.kw.length)L=L.filter(alMatch);
   if(f==='soon')L.sort(function(a,b){return left(a)-left(b)});var so=$('so').value,vn=function(x){return parseInt(String(x.vacancies||'').replace(/\D/g,''),10)||0};if(so==='last')L.sort(function(a,b){var p=left(a),q=left(b);return(p===null||p<0?9e9:p)-(q===null||q<0?9e9:q)});else if(so==='vac')L.sort(function(a,b){return vn(b)-vn(a)});else if(so==='az')L.sort(function(a,b){return a.title.localeCompare(b.title)});else L.sort(nwest);
-  var A0=cur(),nw0=A0.filter(function(x){return Date.now()-new Date(x.posted)<48*36e5}).length,cl7=A0.filter(function(x){var l=left(x);return l!==null&&l>=0&&l<=7}).length;$('ss').innerHTML='<div class="sst"><b>'+A0.length+'</b><small>Total updates</small></div><div class="sst"><b>'+nw0+'</b><small>New in 48 hrs</small></div><button class="sst" data-cat="1" type="button"><b>'+cl7+'</b><small>Closing in 7 days</small></button>';$('st').textContent=L.length+' found · '+({last:'closest last date first',vac:'most vacancies first',az:'A to Z'}[$('so').value]||'newest first');
+  var A0=cur(),nw0=A0.filter(function(x){return!x._old&&Date.now()-effOf(x)<48*36e5}).length,cl7=A0.filter(function(x){var l=left(x);return l!==null&&l>=0&&l<=7}).length;$('ss').innerHTML='<div class="sst"><b>'+A0.length+'</b><small>Total updates</small></div><div class="sst"><b>'+nw0+'</b><small>New in 48 hrs</small></div><button class="sst" data-cat="1" type="button"><b>'+cl7+'</b><small>Closing in 7 days</small></button>';$('st').textContent=L.length+' found · '+({last:'closest last date first',vac:'most vacancies first',az:'A to Z'}[$('so').value]||'newest first');
   $('list').innerHTML=L.length?L.slice(0,shown).map(card).join(''):'<div class="empty" style="grid-column:1/-1">'+(tab==='saved'?'Nothing saved yet. Tap the star on any item to save it.':(LOADED?'There is no data in this section yet.':'Loading the latest updates\u2026'))+'</div>';
   $('more').style.display=L.length>shown?'flex':'none'}
 function state(v){var d=pd(v);return d?(d<today()?'past':d.getTime()===today()?'now':'next'):''}
@@ -1647,7 +1703,7 @@ function applyLive(x,ex){
   ['dates','fee'].forEach(function(k){if(ex[k]&&ex[k].length)x[k]=ex[k]});
   ['vacancies','salary','age','qualification','selection','short','paymode','relax','ageNote','amin','amax'].forEach(function(k){if(ex[k])x[k]=ex[k]});
   ['eligList','pattern','benefits','docs','howto','instr','extra','tables','more','faq','posts','links'].forEach(function(k){if(ex[k]&&ex[k].length)x[k]=ex[k]});
-  if(ex.catvac)x.catvac=ex.catvac;x._s=null;sane(x);x._live=1}
+  if(ex.catvac)x.catvac=ex.catvac;x._s=null;sane(x);try{classify(x);x._eff=effTime(x)}catch(e){}x._live=1}
 function liveFill(x){
   if(!needLive(x)||LIVEBUSY[x.id]||LIVEFAIL[x.id])return;LIVEBUSY[x.id]=1;toast('Loading complete details from the source\u2026',15000);
   proxyGet(srcU(x),0).then(function(h){var ex=window.__shX.extract(h,srcU(x));if(!(ex.dates.length||ex.links.length||ex.posts.length||ex.eligList.length))throw 0;LIVE[x.id]=ex;applyLive(x,ex);
