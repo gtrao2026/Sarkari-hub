@@ -26,7 +26,7 @@ const SOURCES = env.SOURCES ? JSON.parse(env.SOURCES) : [
 const OUT = env.OUT || 'data';
 const MAXNEW = Number(env.MAXNEW) || 80;       // new articles opened per run
 const KEEP = Number(env.KEEP) || 500;          // items kept per file (old ones are only removed after PRUNE_DAYS)
-const PRUNE_DAYS = Number(env.PRUNE_DAYS) || 365;
+const PRUNE_DAYS = Number(env.PRUNE_DAYS) || 1460; // very old archive items (4+ years) are dropped; everything else stays until KEEP is full
 const REFRESH = Number(env.REFRESH) || 140;    // old articles re-opened per run (kept low on purpose: too many requests get a bot blocked)
 const DAYS = Number(env.DAYS) || 90;           // how long an article is re-checked
 const CONC = Number(env.CONC) || 3;            // parallel downloads
@@ -465,6 +465,13 @@ const SECT = /^\/(wp-content|wp-json|wp-admin|category|tag|author|feed|search|la
 const listingHosts = new Set(SOURCES.filter(s => s.page && !s.flat).map(s => host(s.page)));
 // an article link has no #fragment and is not a section / menu page. On the listing site itself articles live two levels deep (/2026/slug/, /bank/slug/); RSS sites may use one level (/slug/).
 const isArticleUrl = u => { try { const x = new URL(u), n = x.pathname.split('/').filter(Boolean).length; return !x.hash && n >= 1 && !SECT.test(x.pathname) && (n >= 2 || !listingHosts.has(x.hostname.replace(/^www\./, ''))); } catch { return false; } };
+// an update whose title carries an old year (Result 2022, Admit Card 2023 ...) is archive material: its time is that year, not "just discovered"
+function staleTime(t) {
+  let y = 0, m; const re = /\b(20\d\d)(?:\s*[-\u2013\/]\s*(\d{2,4}))?\b/g;
+  while ((m = re.exec(String(t)))) { const a = +m[1]; let b = m[2] ? (m[2].length === 2 ? Math.floor(a / 100) * 100 + (+m[2]) : +m[2]) : a; if (b < a) b = a; if (b > y) y = b; }
+  const ny = new Date().getFullYear(); // two years old or more, or last year's (after February) whose date we cannot trust
+  return y && (y <= ny - 2 || (y === ny - 1 && new Date().getMonth() >= 2)) ? new Date(Date.UTC(y, 11, 31)).toISOString() : '';
+}
 const read = f => { try { return JSON.parse(fs.readFileSync(`${OUT}/${f}.json`, 'utf8')); } catch { return { updated: null, items: [] }; } };
 function writeJSON(name, obj, always) {
   const f = `${OUT}/${name}.json`, s = JSON.stringify(obj);
@@ -485,6 +492,7 @@ function cleanItem(it) {
   if (!it.title || NAV.test(it.title) || NAVX.test(it.title)) return false;
   if (listingHosts.has(host(it.source.url)) && !it.pr) { // listing items carry the time we first saw them; the page shows the real post time
     const p = postedFrom((it.dates || []).map(d => [d.label, d.value])); if (p) { it.posted = p; it.pr = 1; }
+    else { const st = staleTime(it.title); if (st && it.posted > st) it.posted = st; }
   }
   return true;
 }
@@ -637,6 +645,7 @@ async function main() {
     const tk = k + '|' + norm(title); let old = byTitle.get(tk);
     if (!old) { const a = toks(title); old = db[k].items.find(c => !c.seed && similar(a, tokOf(c))); }
     if (old) { merges.push({ it: old, link, src: s.name }); return; } // same exam on another website: merge its links, never a second entry
+    const st0 = !s.feed ? staleTime(title) : ''; if (st0 && posted > st0) posted = st0;
     const it = { id: crypto.createHash('md5').update(link).digest('hex').slice(0, 12), title, org: title.replace(/\s*(recruitment|admit card|result|online form|notification|exam).*$/i, '').trim(), posted, updated: start, dates: [], fee: [], links: [], source: { name: s.name, url: link }, sources: [{ name: s.name, url: link }] };
     if (!s.page) it.pr = 1; // RSS publish time is real
     db[k].items.push(it); byTitle.set(tk, it); fresh.push(it);
@@ -688,9 +697,11 @@ async function main() {
 
   const now = new Date().toISOString(); let changed = 0;
   for (const t of TYPES) {
+    const sorted = db[t].items.sort((x, y) => y.posted.localeCompare(x.posted));
+    // data must never disappear: if the cleaning step alone removed more than 30% of a file something is wrong, so the old file stays untouched
+    if (prevLen[t] > 20 && sorted.length < prevLen[t] * 0.7) { console.error('REFUSING to shrink', t, prevLen[t], '->', sorted.length); stats.errors['shrink-guard ' + t] = 1; continue; }
     const cut = Date.now() - PRUNE_DAYS * 864e5;
-    const a = db[t].items.sort((x, y) => y.posted.localeCompare(x.posted)).filter((i, ix) => ix < 150 || i.seed || new Date(i.posted) > cut).slice(0, KEEP);
-    if (prevLen[t] > 20 && a.length < prevLen[t] * 0.7) { console.error('REFUSING to shrink', t, prevLen[t], '->', a.length); stats.errors['shrink-guard ' + t] = 1; continue; } // data must never disappear
+    const a = sorted.filter((i, ix) => ix < 150 || i.seed || new Date(i.posted) > cut).slice(0, KEEP);
     db[t].items = a;
     if (db[t].items.some(i => i.updated >= start) || !db[t].updated) db[t].updated = now;
     if (writeJSON(t, db[t])) changed++;
@@ -716,4 +727,4 @@ function cleanOnly() {
 
 if (process.argv.includes('--clean')) cleanOnly();
 else if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main().catch(e => { console.error(e); process.exit(1); });
-export { okLink, cleanItem, parsePosted, decodeUrl, isArticleUrl, extract, derive };
+export { okLink, cleanItem, parsePosted, decodeUrl, isArticleUrl, extract, derive, staleTime };
