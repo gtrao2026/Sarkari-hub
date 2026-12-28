@@ -16,13 +16,16 @@ const SOURCES = env.SOURCES ? JSON.parse(env.SOURCES) : [
   { name: 'Sarkari Result', page: 'https://www.sarkariresult.com/syllabus/', type: 'syllabus' },
   { name: 'Sarkari Result', page: 'https://www.sarkariresult.com/admission/', type: 'admission' },
   { name: 'Sarkari Result', page: 'https://www.sarkariresult.com/', type: null },
-  { name: 'FreeJobAlert', feed: 'https://www.freejobalert.com/feed/' },
   { name: 'Rojgar Result', feed: 'https://www.rojgarresult.com/feed/' },
+  { name: 'Rojgar Result', page: 'https://www.rojgarresult.com/', type: null, flat: true },
+  { name: 'FreeJobAlert', feed: 'https://www.freejobalert.com/feed/' },
   // Sarkari Yojana (government schemes). flat:true = article links have a single path level (/scheme-name/)
   { name: 'Sarkari Yojana', feed: 'https://sarkariyojana.com/feed/', type: 'yojana' },
   { name: 'Sarkari Yojana', page: 'https://sarkariyojana.com/', type: 'yojana', flat: true, skip: 'schemes? list|list of|all time|short updates|^download' }
 ]; // add more: { name, feed } for RSS or { name, page, type } for an HTML listing page. A feed that carries the whole article (content:encoded) needs no second download.
 
+// priority: 1) Sarkari Result 2) Rojgar Result 3) everything else (only fills what is missing)
+const RANK = n => /^sarkari result$/i.test(n) ? 0 : /^rojgar result$/i.test(n) ? 1 : 2;
 const OUT = env.OUT || 'data';
 const MAXNEW = Number(env.MAXNEW) || 80;       // new articles opened per run
 const KEEP = Number(env.KEEP) || 500;          // items kept per file (old ones are only removed after PRUNE_DAYS)
@@ -34,7 +37,7 @@ const GAP = Number(env.GAP_MS) || 500;         // minimum pause between two requ
 const MAXPROXY = env.MAXPROXY === undefined ? 40 : Number(env.MAXPROXY); // pages that may be read through a fallback proxy when the website blocks us
 const PROXIES = env.PROXIES ? JSON.parse(env.PROXIES) : ['https://api.allorigins.win/raw?url={u}', 'https://corsproxy.io/?{u}'];
 const BUDGET = (Number(env.BUDGET_MIN) || 12) * 60e3; // stop starting new downloads after this many ms
-const SCHEMA = 8;                              // items below this version are re-opened first
+const SCHEMA = 9;                              // items below this version are re-opened first
 const TYPES = ['jobs', 'admit', 'results', 'answerkey', 'admission', 'syllabus', 'yojana'];
 const UA = env.UA || 'Mozilla/5.0 (compatible; SarkariHubBot/2.0)';
 
@@ -182,7 +185,7 @@ function toLines(html) {
 // side-by-side columns ("Important Dates | Application Fee") become ordinary headings followed by their lines
 function expandRows(lines) {
   const out = []; let pend = null;
-  const head = c => { const p = plain(c); return !!p && p.length <= SECTION_HEAD_MAX && secKind(p) !== null && !/\d{3,}/.test(p); };
+  const head = c => { const p = plain(c); return !!p && p.length <= SECTION_HEAD_MAX && secKind(p) !== null && !/\d{3,}/.test(noDates(p)); };
   const subsOf = ln => ln.cells.map(c => c.split(MN).map(x => x.trim()).filter(x => plain(x) || x.includes(MA)));
   for (let i = 0; i < lines.length; i++) {
     const ln = lines[i];
@@ -203,7 +206,7 @@ function expandRows(lines) {
 const promote = lines => lines.map(ln => {
   if ((ln.k !== 'p' && ln.k !== 'li') || ln.t.includes(MA)) return ln;
   const t = plain(ln.t), k = secKind(t);
-  return t.length <= SECTION_HEAD_MAX && k && k !== 'skip' && !/[:：]/.test(t) && !/\d{3,}/.test(t) ? { k: 'h', lvl: 4, t: ln.t } : ln;
+  return t.length <= SECTION_HEAD_MAX && k && k !== 'skip' && !/[:：]/.test(t) && !/\d{3,}/.test(noDates(t)) ? { k: 'h', lvl: 4, t: ln.t } : ln;
 });
 const tableOf = (title, rows) => {
   rows = rows.filter(r => r.some(Boolean)); if (rows.length < 2) return null;
@@ -214,7 +217,18 @@ const tableOf = (title, rows) => {
 const CATH = /^(ur|gen|general|obc|ebc|ews|sc|st)\b/i;
 const NOD = /post\s*date|post\s*update|short (information|details?)|^updated?\b|posted/i;
 // facts that can be calculated from other facts (and wrong values that older versions stored)
+const noDates = s => String(s || '').replace(/(as on\s*:?\s*)?\b\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\b/gi, ' ').replace(/\b\d{1,2}(st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,]*\d{4}/gi, ' ');
+function parseAge(v) {
+  const s = noDates(v), ok = n => +n >= 14 && +n <= 75 ? String(+n) : ''; let a = '', b = '', m;
+  if ((m = s.match(/\bmin(?:imum)?\.?(?:\s*age)?(?:\s*limit)?\s*(?:is|of)?\s*[:=\-–]?\s*(\d{2})(?!\d)/i))) a = ok(m[1]);
+  if ((m = s.match(/\bmax(?:imum)?\.?(?:\s*age)?(?:\s*limit)?\s*(?:is|of)?\s*[:=\-–]?\s*(\d{2})(?!\d)/i))) b = ok(m[1]);
+  if ((!a || !b) && (m = s.match(/(?<!\d)(\d{2})\s*(?:to|-|–|—|se|and)\s*(\d{2})\s*(?:years?|yrs?|वर्ष)/i) || s.match(/\bage[^0-9|]{0,25}(\d{2})\s*(?:to|-|–)\s*(\d{2})(?!\d)/i))) { a = a || ok(m[1]); b = b || ok(m[2]); }
+  if (!b && (m = s.match(/(?:not (?:exceed(?:ing)?|more than|above)|below|under|up ?to|less than)\s*(\d{2})\s*(?:years?|yrs?)/i) || s.match(/(\d{2})\s*(?:years?|yrs?)\s*\(?\s*max/i))) b = ok(m[1]);
+  if (!a && (m = s.match(/(\d{2})\s*(?:years?|yrs?)\s*\(?\s*min/i))) a = ok(m[1]);
+  return a && b && +a > +b ? ['', ''] : [a, b];
+}
 function derive(it) {
+  if (it.age && !/\d{2}/.test(noDates(it.age))) it.age = '';
   const P = it.posts || [];
   if ((!it.eligList || !it.eligList.length) && P.some(p => p.elig)) it.eligList = P.filter(p => p.elig).slice(0, 14).map(p => (p.post + ': ' + p.elig).slice(0, 320));
   if (!it.vacancies && P.length && P.every(p => /^\d[\d,]*$/.test(String(p.total || '')))) it.vacancies = String(P.reduce((a, p) => a + parseInt(String(p.total).replace(/,/g, ''), 10), 0));
@@ -294,11 +308,9 @@ function extract(html, pageUrl) {
     }
     else if (k === 'age') {
       const t = L.join(' | ');
-      let m = t.match(/min(?:imum)?\.?\s*age[^0-9]{0,14}(\d{1,2})/i); if (m) o.amin = m[1];
-      m = t.match(/max(?:imum)?\.?\s*age[^0-9]{0,14}(\d{1,2})/i); if (m) o.amax = m[1];
-      if (!o.amin && !o.amax) { m = t.match(/(\d{2})\s*(?:to|-|–)\s*(\d{2})\s*(?:years?|yrs?)/i); if (m) { o.amin = m[1]; o.amax = m[2]; } }
+      const all = [s.t, ...L, ...R.map(r => r.join(' : '))].join(' | '); const [a, b] = parseAge(all); if (a) o.amin = a; if (b) o.amax = b;
       const rx = L.filter(x => /relax/i.test(x)); if (rx.length) o.relax = rx.join(' ').slice(0, 300);
-      const on = L.filter(x => /as on|cut.?off/i.test(x)); if (on.length) o.ageNote = on[0].slice(0, 160);
+      const on = /(?:as on|cut.?off(?: date)?)\s*:?\s*(\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{4}|\d{1,2}\s+[a-z]+\s+\d{4})/i.exec(all); if (on) o.ageNote = 'Age as on ' + on[1];
       if (L.length) o.age = L.filter(x => !/relax/i.test(x)).join(' | ').slice(0, 220) || o.age;
       const tb = tableOf(s.t, R); if (tb) o.tables.push(tb);
     }
@@ -335,7 +347,7 @@ function extract(html, pageUrl) {
   const first = re => (pick(re)[0] || {}).value || '';
   const dates = uniq((o.dates.length ? o.dates : kv.filter(([k, v]) => isDate(k, v) && !/click here/i.test(v) && !NOD.test(k) && v.length <= 160).map(([k, v]) => ({ label: k, value: v.slice(0, 220) }))).filter(r => !NOD.test(r.label))).slice(0, 36);
   const fee = o.fee.length ? uniq(o.fee) : uniq(pick(/fee|general|obc|\bsc\b|\bst\b|ews|female|pwd|\bph\b/i, /₹|rs\.?|\d|nil|free/i).filter(r => !/date|last|height|chest|weight|race|jump|run/i.test(r.label) && !/\bcm\b|meter|\bmin\b|\bsec\b|\bkg\b/i.test(r.value))).slice(0, 12);
-  const ageKv = kv.filter(([k, v]) => /\bage\b/i.test(k) && !/calculat|tool|check|click|relax/i.test(k) && /\d/.test(v))[0];
+  const ageKv = kv.filter(([k, v]) => /\bage\b/i.test(k) && !/calculat|tool|check|click|relax/i.test(k) && (/\d{2}\s*(years?|yrs?)/i.test(v) || parseAge(k + ' ' + v).some(Boolean)))[0];
   const vacF = first(/total (post|vacanc)|^vacanc|no\.? of post/i);
   /* ---- posted time: the page's own "Post Date / Update" ---- */
   const meta = p => { const m = html.match(new RegExp('<meta[^>]+(?:property|name)=["\']' + p + '["\'][^>]*content=["\']([^"\']+)["\']', 'i')) || html.match(new RegExp('<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\']' + p + '["\']', 'i')); return m ? m[1] : ''; };
@@ -380,6 +392,7 @@ function extract(html, pageUrl) {
       const lk = { label, text: raw, url, kind: kd, official: OFFICIAL.test(h) && !AGG.test(h), c: 1 }; if (note) lk.note = note; links.push(lk);
     }
   });
+  if (!o.amin && !o.amax) { const [a, b] = parseAge(lines.map(l => plain(l.k === 'tr' ? l.cells.join(' : ') : l.t)).filter(x => /\bage\b/i.test(x)).join(' | ')); o.amin = a; o.amax = b; }
   const res = {
     short, vacancies: o.vacancies || vacF, salary: o.salary || (() => { const v = first(/\b(pay scale|salary|stipend|pay level)\b/i); return SD.test(v) && !/₹|rs\b|level|pay/i.test(v) ? '' : v; })(),
     age: o.age || (ageKv ? ageKv[1].slice(0, 220) : ''), amin: o.amin || '', amax: o.amax || '', relax: o.relax || '', ageNote: o.ageNote || '',
@@ -501,7 +514,7 @@ function mergeEx(it, ex, primary = true) {
   const nu = new Set((ex.links || []).map(l => l.url));
   // new titles win; links that vanished from the page are kept (they may be old but real)
   it.links = dedupeLinks([...(ex.links || []), ...(it.links || []).filter(l => !nu.has(l.url) && okLink(l))]).slice(0, 200);
-  for (const k of ['dates', 'fee']) { if (ex[k] && ex[k].length && (primary || !(it[k] && it[k].length >= ex[k].length))) it[k] = ex[k]; else it[k] = it[k] || []; } // another website only fills what is missing
+  for (const k of ['dates', 'fee']) { if (ex[k] && ex[k].length && (primary || !(it[k] && it[k].length))) it[k] = ex[k]; else it[k] = it[k] || []; } // another website only fills what is missing
   for (const k of ['vacancies', 'salary', 'age', 'qualification', 'selection', 'short', 'paymode', 'relax', 'ageNote', 'amin', 'amax']) if (ex[k] && (primary || !it[k])) it[k] = ex[k]; else if (it[k] === undefined) it[k] = '';
   for (const k of ['eligList', 'pattern', 'benefits', 'docs', 'howto', 'instr', 'extra', 'tables', 'more', 'faq', 'posts']) if (ex[k] && ex[k].length && (primary || !(it[k] && it[k].length >= ex[k].length))) it[k] = ex[k];
   if (ex.catvac && (primary || !it.catvac)) it.catvac = ex.catvac;
@@ -644,13 +657,14 @@ async function main() {
     known.add(link);
     const tk = k + '|' + norm(title); let old = byTitle.get(tk);
     if (!old) { const a = toks(title); old = db[k].items.find(c => !c.seed && similar(a, tokOf(c))); }
+    if (old && RANK(s.name) < RANK(old.source.name)) { old.source = { name: s.name, url: link }; old.sources.unshift(old.source); delete old.pr; }
     if (old) { merges.push({ it: old, link, src: s.name }); return; } // same exam on another website: merge its links, never a second entry
     const st0 = !s.feed ? staleTime(title) : ''; if (st0 && posted > st0) posted = st0;
     const it = { id: crypto.createHash('md5').update(link).digest('hex').slice(0, 12), title, org: title.replace(/\s*(recruitment|admit card|result|online form|notification|exam).*$/i, '').trim(), posted, updated: start, dates: [], fee: [], links: [], source: { name: s.name, url: link }, sources: [{ name: s.name, url: link }] };
     if (!s.page) it.pr = 1; // RSS publish time is real
     db[k].items.push(it); byTitle.set(tk, it); fresh.push(it);
   };
-  await pool(SOURCES, 3, async s => {
+  const runSource = async s => {
     try {
       const sk = s.name + ' ' + (s.type || 'auto') + (s.feed ? ' feed' : ' page'), n0 = fresh.length + merges.length;
       if (s.page) { (await listPage(s)).forEach((a, i) => add(s, a.title, a.link, s.type || kind(a.title), new Date(Date.now() - i * 1000).toISOString())); stats.src[sk] = { ok: 1, new: fresh.length + merges.length - n0 }; return; }
@@ -663,7 +677,8 @@ async function main() {
       }
       stats.src[sk] = { ok: 1, new: fresh.length + merges.length - n0 };
     } catch (e) { console.error('source failed', s.name, s.page || s.feed, e.code || e.message); stats.src[s.name + ' ' + (s.type || 'auto') + (s.feed ? ' feed' : ' page')] = { error: e.code || e.message }; stats.errors['source ' + (e.code || 'error')] = (stats.errors['source ' + (e.code || 'error')] || 0) + 1; }
-  });
+  };
+  for (const r of [0, 1, 2]) await pool(SOURCES.filter(s => RANK(s.name) === r), 3, runSource);
 
   // download queue, most useful first: 1) new articles  2) same exam from another site  3) articles that still miss data  4) oldest-checked recent articles
   const done = new Set(), queue = [];
@@ -677,7 +692,7 @@ async function main() {
   const a1 = recent.filter(need).sort((a, b) => b.posted.localeCompare(a.posted));
   const a2 = recent.filter(i => !need(i) && Date.now() - new Date(i.chk || 0) > (Date.now() - new Date(i.posted) < 3 * 864e5 ? 36e5 : 216e5)).sort((a, b) => String(a.chk || '').localeCompare(String(b.chk || '')));
   const refresh = [...a1, ...a2].slice(0, REFRESH);
-  for (const it of refresh) queue.push({ it, urls: it.sources.map(s => s.url) });
+  for (const it of refresh) queue.push({ it, urls: [...it.sources].sort((a, b) => RANK(a.name) - RANK(b.name)).map(s => s.url) });
 
   await pool(queue, CONC, async q => {
     if (Date.now() > deadline) return;
