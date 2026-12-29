@@ -35,7 +35,7 @@ const DAYS = Number(env.DAYS) || 90;           // how long an article is re-chec
 const CONC = Number(env.CONC) || 3;            // parallel downloads
 const GAP = Number(env.GAP_MS) || 500;         // minimum pause between two requests to the same website
 const MAXPROXY = env.MAXPROXY === undefined ? 40 : Number(env.MAXPROXY); // pages that may be read through a fallback proxy when the website blocks us
-const PROXIES = env.PROXIES ? JSON.parse(env.PROXIES) : ['https://api.allorigins.win/raw?url={u}', 'https://corsproxy.io/?{u}'];
+const PROXIES = env.PROXIES ? JSON.parse(env.PROXIES) : ['https://sarkari-proxy.gunwantrao2000.workers.dev/?url={u}', 'https://api.allorigins.win/raw?url={u}', 'https://corsproxy.io/?{u}'];
 const BUDGET = (Number(env.BUDGET_MIN) || 12) * 60e3; // stop starting new downloads after this many ms
 const SCHEMA = 9;                              // items below this version are re-opened first
 const TYPES = ['jobs', 'admit', 'results', 'answerkey', 'admission', 'syllabus', 'yojana'];
