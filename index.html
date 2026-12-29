@@ -1712,20 +1712,32 @@ var BT={apply:'Apply Online',pay:'Pay Fee',login:'Login',status:'Check Status',c
 var TG={apply:'Apply',pay:'Fee Payment',login:'Login',status:'App. Status',correction:'Correction',city:'Exam City',admit:'Admit Card',key:'Answer Key',result:'Result',cutoff:'Cutoff',notice:'Notification',syllabus:'Syllabus',site:'Website'};
 var LIVE={},LIVEBUSY={},LIVEFAIL={};
 var PROXY=[function(u){return'https://api.allorigins.win/raw?url='+encodeURIComponent(u)},function(u){return'https://corsproxy.io/?'+encodeURIComponent(u)},function(u){return'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)}];
+/* Optional but recommended: put your own Cloudflare Worker URL here (see cloudflare-worker.js), e.g. 'https://name.workers.dev/?url=' */
+var LIVE_PROXY='https://sarkari-proxy.gunwantrao2000.workers.dev/?url=';
+if(LIVE_PROXY)PROXY.unshift(function(u){return LIVE_PROXY+encodeURIComponent(u)});
+PROXY.push(function(u){return'https://r.jina.ai/'+u});
 function fillScore(x){var s0=std(x);return((Object.keys(s0.o).length>=2||x.dates.length>=2)?1:0)+((x.links&&x.links.length)?1:0)+((x.vacancies||(x.posts&&x.posts.length))?1:0)+((x.age||x.amin||x.amax)?1:0)+((x.fee&&x.fee.length)?1:0)+((x.qualification||(x.eligList&&x.eligList.length))?1:0)}
-function needLive(x){return!!(window.__shX&&srcU(x)&&!(x.v>=9)&&!x._live&&(fillScore(x)<4||(x._t==='jobs'&&!xAge(x)[0]&&!xAge(x)[1])))}
-function proxyGet(u,i){if(i>=PROXY.length)return Promise.reject(new Error('no proxy'));var c=window.AbortController?new AbortController():null,t=setTimeout(function(){if(c)c.abort()},14000);
-  return window.__shRaw(PROXY[i](u),{cache:'no-store',signal:c?c.signal:undefined}).then(function(r){clearTimeout(t);if(!r.ok)throw 0;return r.text()}).then(function(h){if(!h||h.length<800||!/<(h[1-6]|table|li|p)\b/i.test(h))throw 0;return h}).catch(function(){clearTimeout(t);return proxyGet(u,i+1)})}
+function needLive(x){return!!(window.__shX&&srcU(x)&&!x._live)}
+/* all proxies race together: the first good answer wins, so one slow or blocked proxy causes no delay */
+function proxyGet(u){return LIVE_PROXY?race(u,PROXY.slice(0,1)).catch(function(){return race(u,PROXY.slice(1))}):race(u,PROXY)}
+function race(u,list){return Promise.any(list.map(function(f){var p=f(u),c=window.AbortController?new AbortController():null,t=setTimeout(function(){if(c)c.abort()},12000),o={cache:'no-store',signal:c?c.signal:undefined};
+  if(p.indexOf('https://r.jina.ai/')===0)o.headers={'x-return-format':'html'};
+  return window.__shRaw(p,o).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(h){clearTimeout(t);if(!h||h.length<800||!/<(h[1-6]|table|li|p)\b/i.test(h))throw 0;return h})}))}
 function applyLive(x,ex){
   ['dates','fee'].forEach(function(k){if(ex[k]&&ex[k].length)x[k]=ex[k]});
   ['vacancies','salary','age','qualification','selection','short','paymode','relax','ageNote','amin','amax'].forEach(function(k){if(ex[k])x[k]=ex[k]});
   ['eligList','pattern','benefits','docs','howto','instr','extra','tables','more','faq','posts','links'].forEach(function(k){if(ex[k]&&ex[k].length)x[k]=ex[k]});
   if(ex.catvac)x.catvac=ex.catvac;x._s=null;sane(x);try{classify(x);x._eff=effTime(x)}catch(e){}x._live=1}
 function liveFill(x){
-  if(!needLive(x)||LIVEBUSY[x.id]||LIVEFAIL[x.id])return;LIVEBUSY[x.id]=1;toast('Loading complete details from the source\u2026',15000);
-  proxyGet(srcU(x),0).then(function(h){var ex=window.__shX.extract(h,srcU(x));if(!(ex.dates.length||ex.links.length||ex.posts.length||ex.eligList.length))throw 0;LIVE[x.id]=ex;applyLive(x,ex);
-    if($('ov').classList.contains('on')&&location.hash==='#post-'+x.id){var st=$('sh').scrollTop;render(x);$('sh').scrollTop=st}toast('\u2713 Complete details loaded from the source',3500)})
-  .catch(function(){LIVEFAIL[x.id]=1;toast('Could not load more details right now. Use \u201cOpen full details at source\u201d.',4500)}).then(function(){delete LIVEBUSY[x.id]})}
+  if(!needLive(x)||LIVEBUSY[x.id])return;LIVEBUSY[x.id]=1;var thin=fillScore(x)<4;if(thin)toast('Loading complete details from the source\u2026',12000);
+  /* trusted order: Sarkari Result, then Rojgar Result, then others */
+  var rank=function(s){return/^sarkari result$/i.test(s.name)?0:/^rojgar result$/i.test(s.name)?1:2};
+  var urls=(x.sources||[]).slice().sort(function(p,q){return rank(p)-rank(q)}).map(function(s){return s.url}).filter(function(u){return/^https?:/.test(u)});
+  if(!urls.length)urls=[srcU(x)];
+  var next=function(i){if(i>=urls.length)return Promise.reject();return proxyGet(urls[i]).then(function(h){var ex=window.__shX.extract(h,urls[i]);if(!(ex.dates.length||ex.links.length||ex.posts.length||ex.eligList.length))throw 0;return ex}).catch(function(){return next(i+1)})};
+  next(0).then(function(ex){LIVE[x.id]=ex;applyLive(x,ex);
+    if($('ov').classList.contains('on')&&location.hash==='#post-'+x.id){var st=$('sh').scrollTop;render(x);$('sh').scrollTop=st}toast('\u2713 Latest details loaded from the source',2500)})
+  .catch(function(){if(thin)toast('Could not load more details right now. Use \u201cOpen full details at source\u201d.',4500)}).then(function(){delete LIVEBUSY[x.id]})}
 function open(id){
   var x=everything().filter(function(i){return i.id===id})[0];if(!x){if(LOADED)toast('This update is no longer in the list. Use search to find it again.',4500);return}
   if(LIVE[id]&&!x._live){try{applyLive(x,LIVE[id])}catch(e0){}}
@@ -1787,6 +1799,8 @@ function render(x){
   (x.tables||[]).forEach(function(tb,i){if(tb&&tb.h&&tb.r&&tb.r.length)h+=S('d-t'+i,tb.t||'Details','list',tbl(tb.h,tb.r))});
   /* qualification, selection, physical, salary */
   var x1=function(re){var r=E.filter(function(e){return re.test(e.label)})[0];return r?String(r.value):''};
+  var xp=[].concat(x.eligList||[],x.qualification||[],(x.posts||[]).map(function(p){return p.elig?p.post+': '+p.elig:''}),[].concat.apply([],(x.more||[]).map(function(m){return m.l||[]})),(x.extra||[]).map(function(e){return e.label+': '+e.value})).filter(function(s,i,a){return/experience|अनुभव/i.test(s)&&a.indexOf(s)===i}).slice(0,10);
+  if(jb&&xp.length)h+=S('d-exp','Experience Required','id',ul(xp));
   if(jb)h+=S('d-qual','Eligibility &amp; Educational Qualification','cap',(x.qualification||!(x.eligList&&x.eligList.length)?'<p>'+esc(x.qualification||'Educational qualification: as per the official notification.')+'</p>':'')+(x.eligList&&x.eligList.length?'<h4>'+(x.posts&&x.posts.length>1&&!x.qualification?'Post-wise Eligibility':'Eligibility Criteria')+'</h4>'+ul(x.eligList):''));
   var pet=[['Height (cm)',x1(/height/)],['Chest (cm)',x1(/chest/)],['Running / Race',x1(/race|running|\brun\b/)],['Long Jump',x1(/long jump/)],['High Jump',x1(/high jump/)]].filter(function(r){return r[1]});
   var stg=String(x.selection||'').split(/\s*(?:->|\u2192|=>|\u203a|;|\bthen\b|\n)\s*/i).filter(Boolean),loc=x1(/location|posting|place/),sp='';
@@ -1838,7 +1852,7 @@ function render(x){
   var sr=x.source&&/^https?:\/\//i.test(x.source.url||'')?x.source:null,sn=sr?(String(sr.name||'').trim()&&!/^source$/i.test(String(sr.name).trim())?String(sr.name).trim():hostOf(sr.url)):'';
   h+='<footer class="dft"><div class="dfi"><div class="dfn">'+nav.map(function(n){return'<button data-go="'+n[0]+'" data-sl="'+n[2]+'">'+n[1]+'</button>'}).join('')+'</div><div class="dfc"><b>Contact Us</b><a class="igl" href="https://www.instagram.com/mr_gt_rao" target="_blank" rel="noopener" aria-label="Instagram @mr_gt_rao">'+I('ig')+'<span translate="no">@mr_gt_rao</span></a><a class="igl" href="https://t.me/Gt_Rao" target="_blank" rel="noopener" aria-label="Telegram @Gt_Rao">'+I('send')+'<span translate="no">@Gt_Rao</span></a></div><p>\u00a9 '+new Date().getFullYear()+' Sarkari Hub \u00b7 Developed with <span class="hrt">\u2665</span> by <b>GT Rao</b></p>'+(sr?'<p class="srcn">Source: <a href="'+esc(sr.url)+'" target="_blank" rel="noopener nofollow">'+esc(sn)+'</a></p>':'')+'</div></footer>';
   $('sh').innerHTML=h;
-  var jm={'d-ben':'Benefits','d-dates':'Dates','d-fee':'Fee','d-age':'Age Limit','d-vac':'Posts','d-cat':'Category Vacancy','d-qual':yj?'Eligibility':'Qualification','d-sel':'Selection','d-doc':'Documents','d-how':G.howT?(jb?'Apply':'Steps'):'Steps','d-links':'Links','d-faq':'FAQ'};
+  var jm={'d-ben':'Benefits','d-dates':'Dates','d-fee':'Fee','d-age':'Age Limit','d-vac':'Posts','d-cat':'Category Vacancy','d-qual':yj?'Eligibility':'Qualification','d-exp':'Experience','d-sel':'Selection','d-doc':'Documents','d-how':G.howT?(jb?'Apply':'Steps'):'Steps','d-links':'Links','d-faq':'FAQ'};
   $('qj').innerHTML=SC.filter(function(q){return jm[q[0]]}).map(function(q){return'<button data-j="'+q[0]+'">'+jm[q[0]]+'</button>'}).join('');
   $('ov').classList.add('on','full');document.body.classList.add('lock');$('sh').scrollTop=0;$('cl').onclick=close;
   try{if(location.hash!=='#post-'+x.id)history.pushState(null,'','#post-'+x.id)}catch(e){}
@@ -1877,7 +1891,7 @@ var qs=/[?&]q=([^&#]*)/.exec(location.search);if(qs){try{$('q').value=decodeURIC
 var th0='light';try{th0=localStorage.getItem('sh_th2')||'light'}catch(e){}theme(th0);
 document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)tick()});
-$('yr').textContent=new Date().getFullYear();$('fa').onclick=fetchAll;$('toast').onclick=function(){var c=toast.cb;toast.cb=null;this.hidden=true;if(c)c()};fabInit();scAll();try{new MutationObserver(scSoon).observe(document.body,{childList:true,subtree:true})}catch(e){}window.addEventListener('resize',scSoon);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(scSoon);window.addEventListener('pagehide',saveVisit);document.addEventListener('visibilitychange',function(){if(document.hidden)saveVisit()});setInterval(tick,3*6e4);setInterval(updTxt,6e4);tgBanner();draw();srcDraw();warm();loadAll();
+$('yr').textContent=Math.max(2027,new Date().getFullYear());$('fa').onclick=fetchAll;$('toast').onclick=function(){var c=toast.cb;toast.cb=null;this.hidden=true;if(c)c()};fabInit();scAll();try{new MutationObserver(scSoon).observe(document.body,{childList:true,subtree:true})}catch(e){}window.addEventListener('resize',scSoon);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(scSoon);window.addEventListener('pagehide',saveVisit);document.addEventListener('visibilitychange',function(){if(document.hidden)saveVisit()});setInterval(tick,3*6e4);setInterval(updTxt,6e4);tgBanner();draw();srcDraw();warm();loadAll();
 })();
 </script>
 </body>
