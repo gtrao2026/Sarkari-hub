@@ -1,5 +1,5 @@
 // Free private proxy: dash.cloudflare.com > Workers > Create > paste this > Deploy
-const HOSTS = /(^|\.)(sarkariresult\.com|rojgarresult\.com|freejobalert\.com)$/i;
+const HOSTS = /(^|\.)(sarkariresult\.com|rojgarresult\.com|freejobalert\.com|sarkariexam\.com|sarkarijobfind\.com)$/i;
 export default {
   async fetch(request) {
     const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
