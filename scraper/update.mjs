@@ -17,7 +17,6 @@ const SOURCES = env.SOURCES ? JSON.parse(env.SOURCES) : [
   { name: 'Sarkari Result', page: 'https://www.sarkariresult.com/admission/', type: 'admission' },
   { name: 'Sarkari Result', page: 'https://www.sarkariresult.com/', type: null },
   { name: 'Rojgar Result', feed: 'https://www.rojgarresult.com/feed/' },
-  { name: 'Rojgar Result', page: 'https://www.rojgarresult.com/', type: null, flat: true },
   { name: 'FreeJobAlert', feed: 'https://www.freejobalert.com/feed/' },
   // Sarkari Yojana (government schemes). flat:true = article links have a single path level (/scheme-name/)
   { name: 'Sarkari Yojana', feed: 'https://sarkariyojana.com/feed/', type: 'yojana' },
