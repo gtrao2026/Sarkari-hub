@@ -228,6 +228,7 @@ function parseAge(v) {
   return a && b && +a > +b ? ['', ''] : [a, b];
 }
 function derive(it) {
+  if (it.fee) it.fee = it.fee.filter(r => !/\|/.test(r.value));
   if (it.age && !/\d{2}/.test(noDates(it.age))) it.age = '';
   const P = it.posts || [];
   if ((!it.eligList || !it.eligList.length) && P.some(p => p.elig)) it.eligList = P.filter(p => p.elig).slice(0, 14).map(p => (p.post + ': ' + p.elig).slice(0, 320));
