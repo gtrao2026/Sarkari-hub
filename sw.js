@@ -1,5 +1,5 @@
-const V = 'sarkari-hub-v9';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const V = 'sarkari-hub-v10';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
   // Cache each file on its own: one missing icon must not break the whole install
