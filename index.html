@@ -735,6 +735,9 @@ body{top:0!important}
       try { localStorage.setItem('sh_vm', n); } catch (e) {}
     };
     if (sv) sv.insertAdjacentElement('afterend', b);
+    var ov = document.getElementById('sh');
+    function addVm() { var c = ov.querySelector('.dh #cl'); if (!c || ov.querySelector('.vm2')) return; var v = document.createElement('button'); v.type = 'button'; v.className = 'btn vm2'; v.innerHTML = M === 'm' ? MON : PH; v.title = v.ariaLabel = 'Desktop / Mobile mode'; v.onclick = function () { b.click(); v.innerHTML = M === 'm' ? MON : PH; }; c.parentNode.insertBefore(v, c); }
+    if (ov) new MutationObserver(addVm).observe(ov, { childList: true, subtree: true });
     setMode(M);
 
     /* Footer: contact + PDFly Tools */
@@ -785,6 +788,7 @@ body{top:0!important}
 
 </script>
 <style>.hd .logo,.fcol .logo,.brand .logo{background:none;box-shadow:none}.logo img{width:100%;height:100%;display:block}.tile{transition:transform .15s}.tile:hover{transform:translateY(-2px)}:focus-visible{outline:3px solid #ff8a1f;outline-offset:2px}@media(prefers-reduced-motion:reduce){*{transition:none!important}}</style>
+<style>.vm2{flex:none}@media(pointer:coarse),(max-width:640px){.dh #cl{display:none}}#d-up{--sc:#c2410c}#d-up li{margin:6px 0}.it{transition:box-shadow .15s,transform .15s}.it:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(194,65,12,.14)}.dp h1{line-height:1.25;border-left:5px solid var(--br);padding-left:12px}</style>
 </head>
 <body id="top" data-v="home">
 <header class="top">
@@ -1025,6 +1029,7 @@ function parseAge(v) {
   return a && b && +a > +b ? ['', ''] : [a, b];
 }
 function derive(it) {
+  if (it.fee) it.fee = it.fee.filter(r => !/\|/.test(r.value));
   if (it.age && !/\d{2}/.test(noDates(it.age))) it.age = '';
   const P = it.posts || [];
   if ((!it.eligList || !it.eligList.length) && P.some(p => p.elig)) it.eligList = P.filter(p => p.elig).slice(0, 14).map(p => (p.post + ': ' + p.elig).slice(0, 320));
@@ -1395,8 +1400,8 @@ function pop(x){var s=isFam(x)&&liveX(x,'all')?200:0;if(HOT.test(x.title)||/\bib
 var FAM=/\b(rrb|rrc|railway|ssc|upsc|upsssc|upessc|uppsc|uppbpb|upprpb|police|constable|nta|cuet|neet|jee|ugc[ -]net|ctet|uptet|tet|tgt|pgt|kvs|nvs)\b/i;
 function isFam(x){var t=x.title||'';return(FAM.test(t)||/\bUP\b|Uttar Pradesh/.test(t))&&!/\bibps\b|gramin|grameen|yojana|yojna|scheme/i.test(t)}
 function liveX(x,k){if(x._old)return false;if(/jobs|admission|all/.test(k)){var l=left(x);if(l!==null)return l>=0}return Date.now()-effOf(x)<60*864e5}
-function best(a,k){return a.filter(function(x){return isFam(x)&&liveX(x,k)})[0]||a.filter(function(x){return liveX(x,k)})[0]||a[0]}
-function trending(n){var a=everything().filter(function(x){return!x._old&&Date.now()-effOf(x)<60*864e5});if(a.length<n)a=everything();return a.map(function(x){return{x:x,s:pop(x)}}).sort(function(a,b){return b.s-a.s}).slice(0,n).map(function(o){return o.x})}
+function best(a,k){var f=a.filter(isLatest);if(f.length)a=f;return a.filter(function(x){return isFam(x)&&liveX(x,k)})[0]||a.filter(function(x){return liveX(x,k)})[0]||a[0]}
+function trending(n){var a=everything().filter(isLatest);return a.map(function(x){return{x:x,s:pop(x)}}).sort(function(a,b){return b.s-a.s}).slice(0,n).map(function(o){return o.x})}
 var GEN=/^(click( here| below)?|here|link|download( link| here)?|view|open|visit|get|check|go|official( website| site)?|website|home( page)?|direct link|apply( here| now)?|login( here)?)$/i,AGG=/sarkariresults?\.|rojgar|freejob|generatepress|wordpress|gravatar/i;
 var FT={apply:'Apply Online',login:'Login / Registration',pay:'Fee Payment',status:'Download Application Status',correction:'Apply Online Form Correction',city:'Download Exam City Slip',admit:'Download Admit Card',key:'Download Answer Key',result:'Check Result',cutoff:'Download Cutoff Marks',notice:'Download Official Notification',syllabus:'Download Syllabus',site:'Official Website'};
 function lstr(v){return v==null||typeof v==='object'?'':String(v).replace(/\s+/g,' ').trim()}
@@ -1472,7 +1477,7 @@ function nm(u){try{var p=decodeURIComponent(new URL(u).pathname).split('/').filt
 /* Telegram exam alerts: put your bot username here (without @), e.g. var TG_BOT='SarkariHubAlertsBot'; leave empty to hide the button */
 var TG_BOT='';
 function tgBanner(){var b=$('tgb');if(!b)return;if(!TG_BOT){b.innerHTML='';return}var u='https://t.me/'+encodeURIComponent(TG_BOT)+'?start=web';b.innerHTML='<a class="tgc" href="'+u+'" target="_blank" rel="noopener"><span class="tgi">'+I('send')+'</span><span class="tgt"><b>Get your exam updates on Telegram</b><small>Choose your exams once. Notification, admit card, answer key, result and more arrive in your chat.</small></span><span class="tgb2">Start Bot</span></a>';var f=$('tgf');if(f){f.setAttribute('href',u);f.hidden=false}}
-function applyFeed(t,j){var its=j.items||[];if(seen[t]&&seen[t]===j.updated&&DB[t].length&&DB[t].length===its.length)return true;DB[t]=its.filter(function(i){return i&&i.title}).map(function(i){i._t=t;var r;try{r=sane(i)}catch(e){i.dates=i.dates||[];i.fee=i.fee||[];i.extra=i.extra||[];i.posts=i.posts||[];r=i}try{classify(r);r._eff=effTime(r)}catch(e2){r._c={};r._st=[];r._eff=new Date(r.posted).getTime()||0;r._old=0}return r});seen[t]=j.updated;return true}
+function applyFeed(t,j){var its=j.items||[];if(seen[t]&&seen[t]===j.updated&&DB[t].length&&DB[t].length===its.length)return true;DB[t]=its.filter(function(i){return i&&i.title}).map(function(i){i._t=t;var r;if(i.fee)i.fee=i.fee.filter(function(f){return!/\|/.test(f.value)});try{r=sane(i);var sum=(r.posts||[]).reduce(function(s,p){return s+(parseInt(String(p.total).replace(/,/g,''),10)||0)},0);if(sum&&(!r.vacancies||/^(19|20)\d\d$/.test(r.vacancies)))r.vacancies=String(sum)}catch(e){i.dates=i.dates||[];i.fee=i.fee||[];i.extra=i.extra||[];i.posts=i.posts||[];r=i}try{classify(r);r._eff=effTime(r)}catch(e2){r._c={};r._st=[];r._eff=new Date(r.posted).getTime()||0;r._old=0}return r});seen[t]=j.updated;return true}
 function load(t){return fetch('data/'+FILE[t]+'.json').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){return applyFeed(t,j)}).catch(function(){return false})}
 /* instant first paint: show the copy saved in this browser while the new data downloads */
 function warm(){if(!window.__shIdbGet)return Promise.resolve();return Promise.all(Object.keys(FILE).map(function(t){return window.__shIdbGet('feed:'+FILE[t]).then(function(c){if(c&&c.items&&c.items.length&&!DB[t].length){applyFeed(t,c);return 1}return 0}).catch(function(){return 0})})).then(function(r){if(r.some(Boolean)){LOADED=true;var u=Object.keys(seen).map(function(k){return seen[k]}).filter(Boolean).sort().pop();UPD=UPD||u||'';draw();updTxt()}})}
@@ -1576,7 +1581,12 @@ function everything(){var a=[];Object.keys(DB).forEach(function(t){a=a.concat(DB
 function effOf(x){return x._eff!=null?x._eff:(new Date(x.posted).getTime()||0)}
 function inCat(x,f){return f==='fam'?isFam(x):typeof f==='string'?!!(x._c&&x._c[f]):f.test(x.title)}
 function nwest(a,b){return(effOf(b)-effOf(a))||String(b.updated||'').localeCompare(String(a.updated||''))}
-function cur(){if(tab==='iti'||tab==='outsrc'){var K=tab==='iti'?'iti':'outs';return everything().filter(function(x){return x._c&&x._c[K]}).sort(nwest)}if(tab==='saved')return everything().filter(function(x){return saved[x.id]}).sort(nwest);if(tab==='all')return everything().sort(nwest);return(DB[tab]||[]).slice().sort(nwest)}
+var RKEY={s:null,v:[]};
+function toks(t){return String(t).toLowerCase().replace(/last date.*$/,'').split(/[^a-z0-9]+/).filter(function(w){return w&&!/^(online|form|recruitment|result|results|apply|for|post|posts|out|the|of|and|notification|otr|registration|download|exam|\d{1,3}|\d{5,})$/.test(w)})}
+function resultOut(x){if(RKEY.s!==DB.results){RKEY.s=DB.results;RKEY.v=(DB.results||[]).map(function(r){return toks(r.title)})}var k=toks(x.title);return k.length>=3&&RKEY.v.some(function(r){return k.every(function(w){return r.indexOf(w)>-1})})}
+function isLatest(x){if(x._old)return false;if(x._t==='yojana')return true;if(x._t==='jobs'||x._t==='admission'){var l=left(x);if(l!==null)return l>=0;if(resultOut(x))return false}return Date.now()-effOf(x)<60*864e5}
+function cur(){var a=curAll();return tab==='saved'?a:a.filter(isLatest)}
+function curAll(){if(tab==='iti'||tab==='outsrc'){var K=tab==='iti'?'iti':'outs';return everything().filter(function(x){return x._c&&x._c[K]}).sort(nwest)}if(tab==='saved')return everything().filter(function(x){return saved[x.id]}).sort(nwest);if(tab==='all')return everything().sort(nwest);return(DB[tab]||[]).slice().sort(nwest)}
 function card(x){var fresh=!x._old&&Date.now()-effOf(x)<48*36e5,l=left(x);
   return'<div class="it" data-id="'+esc(x.id)+'"><button class="bk'+(saved[x.id]?' on':'')+'" data-bk="'+esc(x.id)+'" aria-label="Save">'+I('star',saved[x.id]?'f':'')+'</button><div class="t">'+esc(x.title)+'</div><div class="pills">'+(fresh?'<span class="pl n">NEW</span>':'')+(x._old?'<span class="pl old">Old \u00b7 '+x._old+'</span>':'')+(TOP[x.id]?'<span class="pl hot">'+I('trend')+'Trending</span>':'')+(l!==null&&l>=0&&l<=7?'<span class="pl d">'+I('hour')+(l?l+' days left':'Last date today')+'</span>':'')+(l!==null&&l<0&&(x._t==='jobs'||x._t==='admission')?'<span class="pl cl">'+I('hour')+'Closed</span>':'')+(!DB[tab]?'<span class="pl">'+TN[x._t]+'</span>':'')+(x.vacancies?'<span class="pl">'+I('users')+esc(x.vacancies)+'</span>':'')+(AL.kw.length&&alMatch(x)?'<span class="pl al">'+I('bell')+'Alert</span>':'')+(x._nodate?'':'<span class="pl g">'+I('clock')+dt(x.posted)+' · '+ago(x.posted)+'</span>')+(function(){var v=std(x).o.last;return v?'<span class="pl g">'+I('cal')+'Last Date: '+esc(v)+'</span>':''})()+'</div></div>'}
 function stDraw(){$('stb').innerHTML=I('pin')+'<span>'+(sidx<0?'All States':STS[sidx][0])+'</span>';$('stp').innerHTML='<button class="chip'+(sidx<0?' on':'')+'" data-s="-1">All States</button>'+STS.map(function(a,i){return'<button class="chip'+(i===sidx?' on':'')+'" data-s="'+i+'">'+a[0]+'</button>'}).join('')}
@@ -1622,7 +1632,7 @@ function draw(){
   if(ex){exDraw();return}
   $('chips').innerHTML='<button class="chip al'+(AL.only&&AL.kw.length?' on':'')+'" data-al="1">'+I('bell')+'My Alerts'+(AL.kw.length?' <b>'+AL.kw.length+'</b>':'')+'</button>'+cats().map(function(c,i){return'<button class="chip'+(i===cat?' on':'')+'" data-c="'+i+'">'+(c[1]==='soon'?I('hour'):'')+c[0]+'</button>'}).join('');
   var q=$('q').value.trim().toLowerCase(),f=cats()[cat][1];TOP={};trending(8).forEach(function(x){TOP[x.id]=1});
-  var L=cur().filter(function(x){var l=left(x);return(sidx<0||(x._st&&x._st.indexOf(sidx)>=0))&&(!f||(f==='soon'?(l!==null&&l>=0&&l<=7&&!x._old):inCat(x,f)))&&(!q||x.title.toLowerCase().indexOf(q)>-1)});
+  var L=(q?curAll():cur()).filter(function(x){var l=left(x);return(sidx<0||(x._st&&x._st.indexOf(sidx)>=0))&&(!f||(f==='soon'?(l!==null&&l>=0&&l<=7&&!x._old):inCat(x,f)))&&(!q||x.title.toLowerCase().indexOf(q)>-1)});
   if(AL.only&&AL.kw.length)L=L.filter(alMatch);
   if(f==='soon')L.sort(function(a,b){return left(a)-left(b)});var so=$('so').value,vn=function(x){return parseInt(String(x.vacancies||'').replace(/\D/g,''),10)||0};if(so==='last')L.sort(function(a,b){var p=left(a),q=left(b);return(p===null||p<0?9e9:p)-(q===null||q<0?9e9:q)});else if(so==='vac')L.sort(function(a,b){return vn(b)-vn(a)});else if(so==='az')L.sort(function(a,b){return a.title.localeCompare(b.title)});else L.sort(nwest);
   var A0=cur(),nw0=A0.filter(function(x){return!x._old&&Date.now()-effOf(x)<48*36e5}).length,cl7=A0.filter(function(x){var l=left(x);return l!==null&&l>=0&&l<=7}).length;$('ss').innerHTML='<div class="sst"><b>'+A0.length+'</b><small>Total updates</small></div><div class="sst"><b>'+nw0+'</b><small>New in 48 hrs</small></div><button class="sst" data-cat="1" type="button"><b>'+cl7+'</b><small>Closing in 7 days</small></button>';$('st').textContent=L.length+' found · '+({last:'closest last date first',vac:'most vacancies first',az:'A to Z'}[$('so').value]||'newest first');
@@ -1801,6 +1811,10 @@ function render(x){
   var x1=function(re){var r=E.filter(function(e){return re.test(e.label)})[0];return r?String(r.value):''};
   var xp=[].concat(x.eligList||[],x.qualification||[],(x.posts||[]).map(function(p){return p.elig?p.post+': '+p.elig:''}),[].concat.apply([],(x.more||[]).map(function(m){return m.l||[]})),(x.extra||[]).map(function(e){return e.label+': '+e.value})).filter(function(s,i,a){return/experience|अनुभव/i.test(s)&&a.indexOf(s)===i}).slice(0,10);
   if(jb&&xp.length)h+=S('d-exp','Experience Required','id',ul(xp));
+  if((jb||t==='admit')&&/\bUP\b|uttar pradesh|upsssc|uppsc|uppbpb|upprpb|upessc/i.test(x.title)){
+    var lk=function(u,n){return'<a href="https://'+u+'" target="_blank" rel="noopener">'+n+'</a>'};
+    h+=S('d-up','UP Special: Documents & Tips','layers','<ul><li>\u0928\u093f\u0935\u093e\u0938 (Domicile) \u092a\u094d\u0930\u092e\u093e\u0923 \u092a\u0924\u094d\u0930 \u2013 UP \u0906\u0930\u0915\u094d\u0937\u0923 \u0915\u0947 \u0932\u093f\u090f</li><li>\u091c\u093e\u0924\u093f \u092a\u094d\u0930\u092e\u093e\u0923 \u092a\u0924\u094d\u0930 (SC/ST/OBC, UP \u092a\u094d\u0930\u093e\u0930\u0942\u092a); OBC \u0915\u093e \u0928\u0949\u0928-\u0915\u094d\u0930\u0940\u092e\u0940 \u0932\u0947\u092f\u0930 \u0928\u094b\u091f\u093f\u092b\u093f\u0915\u0947\u0936\u0928 \u0915\u0940 \u0924\u093e\u0930\u0940\u0916 \u0915\u0947 \u0905\u0928\u0941\u0938\u093e\u0930</li><li>EWS \u092a\u094d\u0930\u092e\u093e\u0923 \u092a\u0924\u094d\u0930 (\u0932\u093e\u0917\u0942 \u0935\u093f\u0924\u094d\u0924 \u0935\u0930\u094d\u0937 \u0915\u093e)</li><li>UPSSSC: PET \u0938\u094d\u0915\u094b\u0930 \u0914\u0930 OTR; UPPSC / UP Police: OTR \u0928\u0902\u092c\u0930</li><li>\u0906\u0927\u093e\u0930 \u0938\u0947 \u091c\u0941\u0921\u093c\u093e \u092e\u094b\u092c\u093e\u0907\u0932, \u092b\u094b\u091f\u094b \u0914\u0930 \u0939\u0938\u094d\u0924\u093e\u0915\u094d\u0937\u0930</li><li>\u0932\u093e\u0917\u0942 \u0939\u094b \u0924\u094b: \u0926\u093f\u0935\u094d\u092f\u093e\u0902\u0917, \u092d\u0942\u0924\u092a\u0942\u0930\u094d\u0935 \u0938\u0948\u0928\u093f\u0915, \u0938\u094d\u0935\u0924\u0902\u0924\u094d\u0930\u0924\u093e \u0938\u0947\u0928\u093e\u0928\u0940 \u0906\u0936\u094d\u0930\u093f\u0924, NCC \u092f\u093e \u0916\u0947\u0932 \u092a\u094d\u0930\u092e\u093e\u0923 \u092a\u0924\u094d\u0930</li></ul><p>'+[lk('edistrict.up.gov.in','e-District UP'),lk('upsssc.gov.in','UPSSSC'),lk('uppsc.up.nic.in','UPPSC'),lk('uppbpb.gov.in','UP Police Board'),lk('sewayojan.up.nic.in','Sewayojan')].join(' \u00b7 ')+'</p>');
+  }
   if(jb)h+=S('d-qual','Eligibility &amp; Educational Qualification','cap',(x.qualification||!(x.eligList&&x.eligList.length)?'<p>'+esc(x.qualification||'Educational qualification: as per the official notification.')+'</p>':'')+(x.eligList&&x.eligList.length?'<h4>'+(x.posts&&x.posts.length>1&&!x.qualification?'Post-wise Eligibility':'Eligibility Criteria')+'</h4>'+ul(x.eligList):''));
   var pet=[['Height (cm)',x1(/height/)],['Chest (cm)',x1(/chest/)],['Running / Race',x1(/race|running|\brun\b/)],['Long Jump',x1(/long jump/)],['High Jump',x1(/high jump/)]].filter(function(r){return r[1]});
   var stg=String(x.selection||'').split(/\s*(?:->|\u2192|=>|\u203a|;|\bthen\b|\n)\s*/i).filter(Boolean),loc=x1(/location|posting|place/),sp='';
