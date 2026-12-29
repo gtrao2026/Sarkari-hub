@@ -1490,7 +1490,33 @@ function nm(u){try{var p=decodeURIComponent(new URL(u).pathname).split('/').filt
 /* Telegram exam alerts: put your bot username here (without @), e.g. var TG_BOT='SarkariHubAlertsBot'; leave empty to hide the button */
 var TG_BOT='';
 function tgBanner(){var b=$('tgb');if(!b)return;if(!TG_BOT){b.innerHTML='';return}var u='https://t.me/'+encodeURIComponent(TG_BOT)+'?start=web';b.innerHTML='<a class="tgc" href="'+u+'" target="_blank" rel="noopener"><span class="tgi">'+I('send')+'</span><span class="tgt"><b>Get your exam updates on Telegram</b><small>Choose your exams once. Notification, admit card, answer key, result and more arrive in your chat.</small></span><span class="tgb2">Start Bot</span></a>';var f=$('tgf');if(f){f.setAttribute('href',u);f.hidden=false}}
-function applyFeed(t,j){var its=j.items||[];if(seen[t]&&seen[t]===j.updated&&DB[t].length&&DB[t].length)return true;DB[t]=its.filter(function(i){return i&&i.title}).map(function(i){i._t=t;var r;window.__shX.scrub(i);if(i.fee)i.fee=i.fee.filter(function(f){return!/\|/.test(f.value)});try{r=sane(i);var sum=(r.posts||[]).reduce(function(s,p){return s+(parseInt(String(p.total).replace(/,/g,''),10)||0)},0);if(sum&&(!r.vacancies||/^(19|20)\d\d$/.test(r.vacancies)))r.vacancies=String(sum)}catch(e){i.dates=i.dates||[];i.fee=i.fee||[];i.extra=i.extra||[];i.posts=i.posts||[];r=i}try{classify(r);r._eff=effTime(r)}catch(e2){r._c={};r._st=[];r._eff=new Date(r.posted).getTime()||0;r._old=0}return r});DB[t]=fuzzy(dedupe(DB[t].filter(keep)));seen[t]=j.updated;return true}
+var SRP={jobs:'latestjob',admit:'admitcard',results:'result',key:'answerkey',syllabus:'syllabus',admission:'admission'},SR={},SRAT=0;
+try{SR=JSON.parse(localStorage.getItem('sh_sr'))||{}}catch(e){}
+function nurl(u){return String(u||'').toLowerCase().replace(/^https?:\/\/(www\.)?/,'').replace(/[?#].*$/,'').replace(/\/+$/,'')}
+function parseSR(html,base){var d=new DOMParser().parseFromString(html,'text/html'),seenU={},out=[];
+  [].forEach.call(d.querySelectorAll('script,style,nav,header,footer'),function(e){e.remove()});
+  [].forEach.call(d.querySelectorAll('a[href]'),function(a){var u;try{u=new URL(a.getAttribute('href'),base)}catch(e){return}
+    var t=a.textContent.replace(/\s+/g,' ').trim(),k=nurl(u.href);
+    if(!/(^|\.)sarkariresult\.com$/.test(u.hostname)||u.pathname.length<4||seenU[k]||t.length<14)return;
+    if(/\/(category|tag|page|latestjob|admitcard|result|answerkey|syllabus|admission|contact[a-z-]*|privacy[a-z-]*|disclaimer|about[a-z-]*|search|important)\/?$/i.test(u.pathname))return;
+    if(!/online form|recruitment|vacanc|result|admit|exam|answer key|syllabus|admission|score|merit|cut ?off|counsel|apply|20\d\d/i.test(t))return;
+    seenU[k]=1;out.push({t:t.slice(0,200),u:u.href})});
+  return out.slice(0,120)}
+/* puts the list in the same serial as Sarkari Result and adds entries the saved data does not have yet */
+function mergeSR(t){var list=SR[t];if(!list||!list.length||!DB[t])return;var byU={},byK={},now=new Date().getFullYear();
+  DB[t]=DB[t].filter(function(x){return!x._sr});
+  DB[t].forEach(function(x){delete x.sr;(x.sources||[x.source]).forEach(function(s){if(s)byU[nurl(s.url)]=x});var k=dkey(x);if(k)byK[k]=x});
+  list.forEach(function(e,i){var y=years(e.t);if(y.length&&Math.max.apply(null,y)<=now-2)return;
+    var x=byU[nurl(e.u)]||byK[dkey({title:e.t})];
+    if(!x){var s={name:'Sarkari Result',url:e.u};x={id:'sr-'+t+'-'+nurl(e.u).replace(/[^a-z0-9]+/g,'-'),title:e.t,posted:'',source:s,sources:[s],dates:[],links:[],_t:t};try{x=sane(x)}catch(err){return}x._sr=1;DB[t].push(x);byU[nurl(e.u)]=x}
+    if(x.sr===undefined)x.sr=i});
+  DB[t].sort(nwest)}
+function syncSR(){if(!window.__shX||!window.__shRaw||Date.now()-SRAT<6e5)return;SRAT=Date.now();
+  Object.keys(SRP).forEach(function(t){var u='https://www.sarkariresult.com/'+SRP[t]+'/',p=PROXY[0](u);
+    window.__shRaw(p,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(s){var l=parseSR(s,u);if(l.length<5)return;SR[t]=l;LIVEOK=1;
+      try{localStorage.setItem('sh_sr',JSON.stringify(SR))}catch(e){}mergeSR(t);sched();PRE=0;setTimeout(prefetch,800)}).catch(function(){})})}
+setInterval(syncSR,6e5);document.addEventListener('visibilitychange',function(){if(!document.hidden)syncSR()});setTimeout(syncSR,300);
+function applyFeed(t,j){var its=j.items||[];if(seen[t]&&seen[t]===j.updated&&DB[t].length&&DB[t].length)return true;DB[t]=its.filter(function(i){return i&&i.title}).map(function(i){i._t=t;var r;window.__shX.scrub(i);if(i.fee)i.fee=i.fee.filter(function(f){return!/\|/.test(f.value)});try{r=sane(i);var sum=(r.posts||[]).reduce(function(s,p){return s+(parseInt(String(p.total).replace(/,/g,''),10)||0)},0);if(sum&&(!r.vacancies||/^(19|20)\d\d$/.test(r.vacancies)))r.vacancies=String(sum)}catch(e){i.dates=i.dates||[];i.fee=i.fee||[];i.extra=i.extra||[];i.posts=i.posts||[];r=i}try{classify(r);r._eff=effTime(r)}catch(e2){r._c={};r._st=[];r._eff=new Date(r.posted).getTime()||0;r._old=0}return r});DB[t]=fuzzy(dedupe(DB[t].filter(keep)));mergeSR(t);seen[t]=j.updated;return true}
 function unboot(){var b=document.getElementById('boot');if(b)b.remove()}
 function dkey(x){var k=toks(String(x.title).replace(/for\s+[\d,]+\s+posts?/i,'')).filter(function(w,i,a){return a.indexOf(w)===i}).sort();return k.length>=3?k.join(' '):''}
 function rich(x){return fillScore(x)*100+(x.dates||[]).length+(x.links||[]).length+(x.posts||[]).length}
@@ -1620,11 +1646,12 @@ function fetchAll(){
 function everything(){var a=[];Object.keys(DB).forEach(function(t){a=a.concat(DB[t])});return a}
 function effOf(x){return x._eff!=null?x._eff:(new Date(x.posted).getTime()||0)}
 function inCat(x,f){return f==='fam'?isFam(x):typeof f==='string'?!!(x._c&&x._c[f]):f.test(x.title)}
-function nwest(a,b){return(effOf(b)-effOf(a))||String(b.updated||'').localeCompare(String(a.updated||''))}
+function nwest(a,b){var p=a.sr===undefined?1e9:a.sr,q=b.sr===undefined?1e9:b.sr;return(p-q)||(effOf(b)-effOf(a))||String(b.updated||'').localeCompare(String(a.updated||''))}
 var RKEY={s:null,v:[]};
 function toks(t){return String(t).toLowerCase().replace(/last date.*$/,'').split(/[^a-z0-9]+/).filter(function(w){return w&&!/^(online|form|recruitment|result|results|apply|for|post|posts|out|the|of|and|notification|otr|registration|download|exam|\d{3}|\d{5,})$/.test(w)})}
 function resultOut(x){if(RKEY.s!==DB.results){RKEY.s=DB.results;RKEY.v=(DB.results||[]).map(function(r){return toks(r.title)})}var k=toks(x.title);return k.length>=3&&RKEY.v.some(function(r){return k.every(function(w){return r.indexOf(w)>-1})})}
-function isLatest(x){if(DEAD[x.id]&&Date.now()-DEAD[x.id]<864e5&&!hasData(x))return false;if(x._old)return false;if(x._t==='yojana')return true;if(x._t==='jobs'||x._t==='admission'){var l=left(x);if(l!==null)return l>=0;if(resultOut(x))return false}return Date.now()-effOf(x)<60*864e5}
+function isLatest(x){if(DEAD[x.id]&&Date.now()-DEAD[x.id]<864e5&&!hasData(x))return false;
+if(x.sr!==undefined)return true;if(SR[x._t]&&SR[x._t].length){var yy=years(x.title);if(yy.length&&Math.max.apply(null,yy)<new Date().getFullYear()&&!(dmax(x)>=Date.now()-864e5))return false}if(x._old)return false;if(x._t==='yojana')return true;if(x._t==='jobs'||x._t==='admission'){var l=left(x);if(l!==null)return l>=0;if(resultOut(x))return false}return Date.now()-effOf(x)<60*864e5}
 function notOut(x){return!(x._c&&x._c.outs)}
 function cur(){var a=curAll();if(tab==='saved')return a;a=a.filter(isLatest);return tab==='jobs'?a.filter(notOut):a}
 function curAll(){var a0=curRaw();return tab==='all'?fuzzyForms(a0):a0}
@@ -1668,10 +1695,6 @@ function exDraw(){var dd=tab==='docs',S=dd?DX:EX,q=($('eq').value||'').trim().to
   $('eq').placeholder=dd?'Search a document (e.g. Aadhaar, Caste)…':'Search an exam (e.g. CTET, UPTET, NEET)…';
   S.forEach(function(g){var L=g.l.filter(function(e){return!q||e.n.toLowerCase().indexOf(q)>-1||g.g.toLowerCase().indexOf(q)>-1});if(!L.length)return;h+='<div class="bx"><div class="bxh" style="background:var(--grad)">'+I(g.ic)+esc(g.g)+'<em>'+L.length+'</em></div>'+'<table class="il"><tbody>'+L.map(function(e){return'<tr><td class="ilt">'+esc(e.n)+'</td><td class="ilc"><a href="'+esc(e.u)+'" target="_blank" rel="noopener nofollow" aria-label="'+esc(e.n)+'">Click Here</a>'+(dd?'':'<button class="ilb2" type="button" data-ex="'+esc(e.n)+'">Updates</button>')+'</td></tr>'}).join('')+'</tbody></table></div>'});
   $('exl').innerHTML=h||'<div class="empty" style="grid-column:1/-1">No results found.</div>'}
-function period(t){var n=new Date(),d0=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime(),D=864e5;
-  if(t>=d0)return'आज (Today)';if(t>=d0-D)return'कल (Yesterday)';if(t>=d0-2*D)return'परसों';if(t>=d0-((n.getDay()+6)%7)*D)return'इस हफ़्ते (This Week)';
-  if(t>=new Date(n.getFullYear(),n.getMonth(),1).getTime())return'इस महीने (This Month)';if(t>=new Date(n.getFullYear(),n.getMonth()-1,1).getTime())return'पिछले महीने (Last Month)';return'इससे पुराने (Older)'}
-function grouped(a){var last='';return a.map(function(x){var p=period(effOf(x)),h='';if(p!==last){last=p;h='<h3 class="grp">'+p+'</h3>'}return h+card(x)}).join('')}
 function draw(){
   var ex=tab==='exams'||tab==='docs';document.body.dataset.v='list';$('ev').hidden=!ex;$('lv').hidden=ex;
   $('tabs').innerHTML=TABS.map(function(t){return'<button class="tab'+(t[0]===tab?' on':'')+'" data-t="'+t[0]+'" role="tab">'+I(t[2])+t[1]+'</button>'}).join('');
@@ -1683,7 +1706,7 @@ function draw(){
   if(AL.only&&AL.kw.length)L=L.filter(alMatch);
   if(f==='soon')L.sort(function(a,b){return left(a)-left(b)});var so=$('so').value,vn=function(x){return parseInt(String(x.vacancies||'').replace(/\D/g,''),10)||0};if(so==='last')L.sort(function(a,b){var p=left(a),q=left(b);return(p===null||p<0?9e9:p)-(q===null||q<0?9e9:q)});else if(so==='vac')L.sort(function(a,b){return vn(b)-vn(a)});else if(so==='az')L.sort(function(a,b){return a.title.localeCompare(b.title)});else L.sort(nwest);
   var A0=cur(),nw0=A0.filter(function(x){return!x._old&&Date.now()-effOf(x)<48*36e5}).length,cl7=A0.filter(function(x){var l=left(x);return l!==null&&l>=0&&l<=7}).length;$('ss').innerHTML='<div class="sst"><b>'+A0.length+'</b><small>Total updates</small></div><div class="sst"><b>'+nw0+'</b><small>New in 48 hrs</small></div><button class="sst" data-cat="1" type="button"><b>'+cl7+'</b><small>Closing in 7 days</small></button>';$('st').textContent=L.length+' found · '+({last:'closest last date first',vac:'most vacancies first',az:'A to Z'}[$('so').value]||'newest first');
-  $('list').innerHTML=L.length?(f!=='soon'&&so!=='last'&&so!=='vac'&&so!=='az'?grouped(L.slice(0,shown)):L.slice(0,shown).map(card).join('')):'<div class="empty" style="grid-column:1/-1">'+(tab==='saved'?'Nothing saved yet. Tap the star on any item to save it.':(LOADED?'There is no data in this section yet.':'Loading the latest updates\u2026'))+'</div>';
+  $('list').innerHTML=L.length?L.slice(0,shown).map(card).join(''):'<div class="empty" style="grid-column:1/-1">'+(tab==='saved'?'Nothing saved yet. Tap the star on any item to save it.':(LOADED?'There is no data in this section yet.':'Loading the latest updates\u2026'))+'</div>';
   $('more').style.display=L.length>shown?'flex':'none'}
 function state(v){var d=pd(v);return d?(d<today()?'past':d.getTime()===today()?'now':'next'):''}
 function dateCard(x){var s=std(x),core=CORE[x._t]||['start','last','exam','result'],h='';
