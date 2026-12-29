@@ -227,7 +227,15 @@ function parseAge(v) {
   if (!a && (m = s.match(/(\d{2})\s*(?:years?|yrs?)\s*\(?\s*min/i))) a = ok(m[1]);
   return a && b && +a > +b ? ['', ''] : [a, b];
 }
+const AUTHOR = /^\s*(by\s*:|author(\s*name)?\s*[:\-–]|(written|posted|reviewed|edited|updated) by\b)|about the author|\b(written|posted|reviewed) by\s+[A-Z]|content writer|is an? (author|editor|writer)\b|years of experience (in|of) (writing|content|journalism)|^(post(ed)? )?author( name)?$/i;
+function scrub(o) {
+  const bad = v => typeof v === 'string' ? AUTHOR.test(v) : !!v && typeof v === 'object' && ['label', 'value', 'q', 'a', 'post'].some(k => typeof v[k] === 'string' && AUTHOR.test(v[k]));
+  ['eligList', 'extra', 'faq', 'howto', 'instr', 'docs', 'pattern', 'benefits', 'posts'].forEach(k => { if (Array.isArray(o[k])) o[k] = o[k].filter(v => !bad(v)); });
+  if (Array.isArray(o.more)) o.more.forEach(x => { if (Array.isArray(x.l)) x.l = x.l.filter(v => !bad(v)); });
+  ['short', 'qualification', 'selection'].forEach(k => { if (typeof o[k] === 'string' && AUTHOR.test(o[k])) o[k] = o[k].split(/(?<=[.।])\s+/).filter(v => !AUTHOR.test(v)).join(' '); });
+}
 function derive(it) {
+  scrub(it);
   if (it.fee) it.fee = it.fee.filter(r => !/\|/.test(r.value));
   if (it.age && !/\d{2}/.test(noDates(it.age))) it.age = '';
   const P = it.posts || [];
@@ -270,6 +278,7 @@ function parsePosts(sec) {
 
 function extract(html, pageUrl) {
   html = String(html || ''); const ph = host(pageUrl);
+  html = html.replace(/<(div|span|p|section|aside|footer|ul|a)\b[^>]*(?:class|id|rel)\s*=\s*["'][^"']*\b(?:author|byline|posted-by|entry-meta|post-meta)\b[^"']*["'][^>]*>[\s\S]*?<\/\1>/gi, ' ');
   const lines = expandRows(promote(toLines(html)));
   /* ---- sections in source order ---- */
   const secs = []; let cur = { t: '', k: null, lvl: 0, lines: [] };
