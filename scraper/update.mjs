@@ -44,7 +44,7 @@ const UA = env.UA || 'Mozilla/5.0 (compatible; SarkariHubBot/2.0)';
 /* ---------------- link rules (shared by extraction and cleaning) ---------------- */
 const OFFICIAL = /\.(gov|nic|ac|edu|res|mil)\.in$|\.gov$|(^|\.)(ibps|nta|sbi|rbi|cbse|ugc|aicte|upsc|ssc|nabard|sebi|epfindia|esic)\.(in|gov\.in|org\.in|co\.in|org|ac\.in|nic\.in)$|\.org\.in$|(^|\.)ibps\.in$/i;
 // social, app stores, search engines, share buttons, ad / tracking hosts
-const BADH = /(^|\.)(t\.me|telegram\.(me|org)|wa\.me|wa\.link|whatsapp\.com|facebook\.com|fb\.com|fb\.me|instagram\.com|youtube\.com|youtu\.be|vimeo\.com|twitter\.com|x\.com|linkedin\.com|play\.google\.com|apps\.apple\.com|itunes\.apple\.com|apple\.com|microsoft\.com|bit\.ly|tinyurl\.com|t\.co|goo\.gl|snapchat\.com|pinterest\.com|threads\.(net|com)|reddit\.com|quora\.com|medium\.com|tumblr\.com|paypal\.com|razorpay\.com|buymeacoffee\.com|patreon\.com|googletagmanager\.com|google-analytics\.com|doubleclick\.net|gstatic\.com|googleusercontent\.com|w\.org|wordpress\.(org|com)|wp\.com|gravatar\.com|schema\.org|news\.google\.com|profile\.google\.com|accounts\.google\.com|support\.google\.com|policies\.google\.com|maps\.google\.com|plus\.google\.com)$|^(www\.)?google\.(com|co\.in)$/i;
+const BADH = /(^|\.)(t\.me|telegram\.(me|org)|wa\.me|wa\.link|whatsapp\.com|facebook\.com|fb\.com|fb\.me|instagram\.com|youtube\.com|youtu\.be|vimeo\.com|twitter\.com|x\.com|linkedin\.com|play\.google\.com|apps\.apple\.com|itunes\.apple\.com|apple\.com|microsoft\.com|t\.co|snapchat\.com|pinterest\.com|threads\.(net|com)|reddit\.com|quora\.com|medium\.com|tumblr\.com|paypal\.com|razorpay\.com|buymeacoffee\.com|patreon\.com|googletagmanager\.com|google-analytics\.com|doubleclick\.net|gstatic\.com|googleusercontent\.com|w\.org|wordpress\.(org|com)|wp\.com|gravatar\.com|schema\.org|news\.google\.com|profile\.google\.com|accounts\.google\.com|support\.google\.com|policies\.google\.com|maps\.google\.com|plus\.google\.com)$|^(www\.)?google\.(com|co\.in)$/i;
 // news / job-alert / coaching websites: their own pages are never "official" links
 const AGG = /sarkari ?results?|sarkariresult|rojgar ?result|freejobalert|sarkariexam|sarkarijobfind|sarkarialert|jobsarkari|adda247|testbook|jagranjosh|careers360|oliveboard|byjus|unacademy|studyiq|gktoday|naukri|blogspot/i;
 // words that never belong to an exam link
@@ -53,7 +53,7 @@ const GEN = /^(click( here| below| to (download|view|open|apply|visit|check))?( 
 const LANG = /^(hindi|english|server ?[\divx]+|link ?-? ?\d+|option ?\d+|mirror ?\d*|pdf ?-? ?\d+|[\d.]+)$/i;
 const decodeUrl = u => String(u || '').replace(/&(?:amp;)+/gi, '&').replace(/&#0*38;|&#x0*26;/gi, '&').replace(/[\u200b-\u200d\ufeff]/g, '').trim();
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
-const isPdf = u => { try { return /\.(pdf|docx?|xlsx?)$/i.test(new URL(u).pathname); } catch { return false; } };
+const isPdf = u => { try { return /\.(pdf|docx?|xlsx?|jpe?g|png|zip)$/i.test(new URL(u).pathname); } catch { return false; } };
 const cleanLabel = s => String(s || '').replace(/\(?\s*link\s*(?:will\s*be\s*)?active[^)|\n]*\)?/ig, ' ').replace(/click here( to \w+)?|click below|\bhere\b/ig, ' ').replace(/^[\s:|\-–—>»•*()]+|[\s:|\-–—>»•*(]+$/g, '').replace(/\s+/g, ' ').trim();
 const isGenLabel = s => { const c = cleanLabel(s); return !c || GEN.test(c) || GEN.test(String(s).trim()); };
 const findNote = t => { const m = /(link\s*(?:will\s*be\s*)?active[^|\n]{0,50}|(?:available|live)\s*(?:on|from|after)\s*[^|\n]{3,40})/i.exec(t || ''); return m ? m[1].replace(/[\s.,;:\-–]+$/, '').trim().slice(0, 60) : ''; };
@@ -370,7 +370,8 @@ function extract(html, pageUrl) {
     const sec = secOfLine.get(ln); if (sec && (sec.k === 'skip' || sec.k === 'faqq')) return;
     const parts = ln.k === 'tr' ? ln.cells.map((c, j) => ({ c, j })) : [{ c: ln.t, j: 0 }];
     for (const { c, j } of parts) for (const m of c.matchAll(LRE())) {
-      const url = decodeUrl(m[2]), h = host(url), raw = m[1].trim();
+      let url = decodeUrl(m[2]); if (/^\/[^\/]/.test(url)) { try { url = new URL(url, pageUrl).href; } catch {} }
+      const h = host(url), raw = m[1].trim();
       if (!/^https?:\/\//i.test(url) || !h || BADH.test(h) || /generatepress|gravatar/i.test(h)) continue;
       if (AGG.test(h) && !isPdf(url)) continue;
       if (h === ph && !isPdf(url)) continue;
@@ -382,12 +383,16 @@ function extract(html, pageUrl) {
         note = findNote(after);
         if (!ctx || isGenLabel(ctx) && !before) { for (let q = i - 1; q >= 0 && q >= i - 3; q--) { const p = lines[q]; if (p.k === 'tr' || p.t.includes(MA)) break; const pt = plain(p.t); if (pt && pt.length <= 140) { ctx = cleanLabel(pt.replace(BUL, '')); break; } } }
       }
+      const SHIFT = /\b(shift|paper|phase|stage|tier|session|zone|set|day|group|trade|subject)\b|\b\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\b/i;
+      const pre = cleanLabel(before.split(/click here|\|+/i).pop().replace(BUL, ''));
+      if (ln.k === 'tr' && j > 0 && pre && pre.length < 60 && SHIFT.test(pre) && !ctx.includes(pre)) ctx = ctx ? ctx + ' - ' + pre : pre;
       if (!note) { const nx = lines[i + 1]; if (nx && nx.k !== 'tr' && !nx.t.includes(MA)) note = findNote(plain(nx.t)); }
       const text = cleanLabel(raw);
       const bare = x => { const q = cleanLabel(x); return !q || /^(click|here|link|download|view|open|get|check|go|visit|pdf|more|read more|watch video)$/i.test(q); };
       const own = text && !bare(raw) && !LANG.test(text), rowT = ctx && !bare(ctx) && !LANG.test(ctx);
       let label;
-      if (own && !(rowT && GEN.test(text) && ctx.length > text.length)) label = text;
+      if (own && rowT && SHIFT.test(text) && text.length < 60 && !ctx.includes(text)) label = ctx + ' - ' + text;
+      else if (own && !(rowT && GEN.test(text) && ctx.length > text.length)) label = text;
       else if (rowT) label = LANG.test(text) && text ? ctx + ' (' + text + ')' : ctx;
       else label = text || raw;
       label = label.slice(0, 150).trim();
@@ -408,7 +413,7 @@ function extract(html, pageUrl) {
     qualification: o.qualification || first(/qualification|eligib|education/i), eligList: o.eligList || [], selection: o.selection || first(/selection|mode of/i),
     pattern: o.pattern || [], benefits: o.benefits || [], docs: o.docs || [], howto: o.howto || [], instr: o.instr || [], paymode: o.paymode || '',
     dates, fee, extra: uniq(o.extra).slice(0, 40), tables: o.tables.slice(0, 8), more: o.more, faq,
-    links: dedupeLinks(links).slice(0, 120), posts: o.posts || [], catvac: o.catvac || null, posted
+    links: dedupeLinks(links).slice(0, 200), posts: o.posts || [], catvac: o.catvac || null, posted
   };
   return derive(res);
 }
@@ -460,7 +465,17 @@ async function viaProxy(u) { // last resort when the website itself refuses us: 
   throw last || new Error('proxy failed');
 }
 const altUrl = u => { try { const x = new URL(u); x.hostname = x.hostname.startsWith('www.') ? x.hostname.slice(4) : 'www.' + x.hostname; return x.href; } catch { return ''; } };
+// your own Cloudflare worker: used first for sarkariresult.com (it blocks GitHub servers)
+const OWN = env.OWN_PROXY === undefined ? 'https://sarkari-proxy.gunwantrao2000.workers.dev/?url={u}' : env.OWN_PROXY;
+async function viaOwn(u) {
+  const r = await fetch(OWN.replace('{u}', encodeURIComponent(u)) + '&fresh=1', { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const t = await r.text();
+  if (t.length < 800 || !/<a\s/i.test(t)) throw new Error('empty answer');
+  return t;
+}
 async function fetchPage(u) {
+  if (OWN && host(u) === 'sarkariresult.com') { try { const t = await viaOwn(u); stats.via++; return t; } catch {} }
   try { return await get(u); }
   catch (e0) {
     const a = altUrl(u);
@@ -645,10 +660,10 @@ async function listPage(s) {
   for (const m of html.matchAll(/<a\s[^>]*?href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
     let url; try { url = new URL(decodeUrl(m[1]), s.page); } catch { continue; }
     const title = strip(m[2]).replace(/\s+/g, ' ').slice(0, 200);
-    if (!/^https?:/i.test(url.protocol) || url.hostname !== base.hostname || title.length < 14 || NAV.test(title) || NAVX.test(title) || (skip && skip.test(title)) || !isArticleUrl(url.href)) continue;
-    out.push({ title, link: url.href });
+    if (!/^https?:/i.test(url.protocol) || url.hostname !== base.hostname || title.length < (s.type ? 8 : 14) || NAV.test(title) || NAVX.test(title) || (skip && skip.test(title)) || !isArticleUrl(url.href)) continue;
+    if (!out.some(o => o.link === url.href)) out.push({ title, link: url.href });
   }
-  return out;
+  return out.slice(0, 300); // newest part of the list only; older posts must not be re-added on every run
 }
 
 async function main() {
@@ -656,10 +671,10 @@ async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const start = new Date().toISOString(), db = Object.fromEntries(TYPES.map(t => [t, read(t)])), prevLen = Object.fromEntries(TYPES.map(t => [t, db[t].items.length]));
   seedYojana(db.yojana);
-  const known = new Set(), byTitle = new Map(), fresh = [], merges = []; let dropped = 0;
+  const byUrl = new Map(), known = new Set(), byTitle = new Map(), fresh = [], merges = []; let dropped = 0;
   for (const t of TYPES) {
     db[t].items = (db[t].items || []).filter(i => { if (cleanItem(i)) return true; dropped++; return false; });
-    for (const i of db[t].items) { i.sources.forEach(s => known.add(s.url)); byTitle.set(t + '|' + norm(i.title), i); }
+    for (const i of db[t].items) { i.sources.forEach(s => { known.add(s.url); byUrl.set(t + '|' + s.url, i); }); byTitle.set(t + '|' + norm(i.title), i); }
   }
   const add = (s, title, link, k, posted) => {
     if (!title || !link || !k || known.has(link)) return;
@@ -667,16 +682,23 @@ async function main() {
     const tk = k + '|' + norm(title); let old = byTitle.get(tk);
     if (!old) { const a = toks(title); old = db[k].items.find(c => !c.seed && similar(a, tokOf(c))); }
     if (old && RANK(s.name) < RANK(old.source.name)) { old.source = { name: s.name, url: link }; old.sources.unshift(old.source); delete old.pr; }
-    if (old) { merges.push({ it: old, link, src: s.name }); return; } // same exam on another website: merge its links, never a second entry
+    if (old) { byUrl.set(k + '|' + link, old); merges.push({ it: old, link, src: s.name }); return; } // same exam on another website: merge its links, never a second entry
     const st0 = !s.feed ? staleTime(title) : ''; if (st0 && posted > st0) posted = st0;
     const it = { id: crypto.createHash('md5').update(link).digest('hex').slice(0, 12), title, org: title.replace(/\s*(recruitment|admit card|result|online form|notification|exam).*$/i, '').trim(), posted, updated: start, dates: [], fee: [], links: [], source: { name: s.name, url: link }, sources: [{ name: s.name, url: link }] };
     if (!s.page) it.pr = 1; // RSS publish time is real
-    db[k].items.push(it); byTitle.set(tk, it); fresh.push(it);
+    db[k].items.push(it); byTitle.set(tk, it); byUrl.set(k + '|' + link, it); fresh.push(it);
   };
   const runSource = async s => {
     try {
       const sk = s.name + ' ' + (s.type || 'auto') + (s.feed ? ' feed' : ' page'), n0 = fresh.length + merges.length;
-      if (s.page) { (await listPage(s)).forEach((a, i) => add(s, a.title, a.link, s.type || kind(a.title), new Date(Date.now() - i * 1000).toISOString())); stats.src[sk] = { ok: 1, new: fresh.length + merges.length - n0 }; return; }
+      if (s.page) {
+        const list = await listPage(s);
+        list.forEach((a, i) => add(s, a.title, a.link, s.type || kind(a.title), new Date(Date.now() - i * 1000).toISOString()));
+        if (s.type && RANK(s.name) === 0 && list.length > 20) { // same serial as Sarkari Result
+          db[s.type].items.forEach(it => { delete it.sr; });
+          list.forEach((a, i) => { const it = byUrl.get(s.type + '|' + a.link); if (it && it.sr === undefined) { it.sr = i; it.title = a.title; } });
+        }
+        stats.src[sk] = { ok: 1, new: fresh.length + merges.length - n0 }; return; }
       const xml = await fetchPage(s.feed);
       for (const it of xml.match(/<item[\s\S]*?<\/item>/gi) || []) {
         const title = ent(tag(it, 'title')), d = new Date(tag(it, 'pubDate'));
@@ -698,7 +720,8 @@ async function main() {
   const need = it => !it.v || it.v < SCHEMA;
   const retryOk = it => !it.ff || it.ff < 5 || Date.now() - new Date(it.fa || 0) > 864e5; // failing pages are retried daily
   const recent = Object.values(db).flatMap(d => d.items).filter(i => !i.seed && !queued.has(i) && Date.now() - new Date(i.posted) < DAYS * 864e5 && retryOk(i));
-  const a1 = recent.filter(need).sort((a, b) => b.posted.localeCompare(a.posted));
+  const bySr = (a, b) => (a.sr ?? 1e9) - (b.sr ?? 1e9) || b.posted.localeCompare(a.posted);
+  const a1 = recent.filter(need).sort(bySr);
   const a2 = recent.filter(i => !need(i) && Date.now() - new Date(i.chk || 0) > (Date.now() - new Date(i.posted) < 3 * 864e5 ? 36e5 : 216e5)).sort((a, b) => String(a.chk || '').localeCompare(String(b.chk || '')));
   const refresh = [...a1, ...a2].slice(0, REFRESH);
   for (const it of refresh) queue.push({ it, urls: [...it.sources].sort((a, b) => RANK(a.name) - RANK(b.name)).map(s => s.url) });
@@ -721,7 +744,7 @@ async function main() {
 
   const now = new Date().toISOString(); let changed = 0;
   for (const t of TYPES) {
-    const sorted = db[t].items.sort((x, y) => y.posted.localeCompare(x.posted));
+    const sorted = db[t].items.sort((x, y) => (x.sr ?? 1e9) - (y.sr ?? 1e9) || y.posted.localeCompare(x.posted));
     // data must never disappear: if the cleaning step alone removed more than 30% of a file something is wrong, so the old file stays untouched
     if (prevLen[t] > 20 && sorted.length < prevLen[t] * 0.7) { console.error('REFUSING to shrink', t, prevLen[t], '->', sorted.length); stats.errors['shrink-guard ' + t] = 1; continue; }
     const cut = Date.now() - PRUNE_DAYS * 864e5;
