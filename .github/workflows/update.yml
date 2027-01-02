@@ -4,7 +4,7 @@ on:
   push:
     paths: ['scraper/**', '.github/workflows/update.yml']
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '3-59/10 * * * *'
   workflow_dispatch:
     inputs:
       refresh:
@@ -37,9 +37,9 @@ jobs:
 
       - name: Update data
         env:
-          REFRESH: ${{ github.event.inputs.refresh || '220' }}
+          REFRESH: ${{ github.event.inputs.refresh || '80' }}
           MAXNEW: ${{ github.event.inputs.max_new }}
-          BUDGET_MIN: '14'
+          BUDGET_MIN: ${{ github.event.inputs.refresh && '14' || '6' }}
         run: node scraper/update.mjs
 
       - name: Show result (open this run's Summary to read it)
