@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sarkari Hub – Latest Government Jobs, Admit Card, Result, Answer Key</title>
-<meta name="description" content="Latest government job forms, admit cards, exam city slips, results, answer keys, admissions and syllabus in one place. Direct official links, last dates, fees, age limits and vacancies. Updated every 15 minutes.">
+<meta name="description" content="Latest government job forms, admit cards, exam city slips, results, answer keys, admissions and syllabus in one place. Direct official links, last dates, fees, age limits and vacancies. Updated every 5 minutes.">
 <meta name="keywords" content="sarkari naukri, sarkari result, admit card, exam city, latest jobs, answer key, syllabus, admission, CTET, UPTET, SSC, railway, bank, police">
 <meta name="author" content="GT Rao">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
@@ -611,7 +611,7 @@ body{top:0!important}
   }
   function uniqLinks(a) {
     var s = {};
-    return a.filter(function (l) { if (!l || !l.url || s[l.url]) return false; s[l.url] = 1; return true; });
+    return a.filter(function (l) { if (!l || !l.url) return false; var k = l.url + '|' + String(l.label || '').toLowerCase(); if (s[k]) return false; s[k] = 1; return true; });
   }
 
   /* clean + dedupe (same exam name never repeats) + popular exam first */
@@ -791,6 +791,7 @@ body{top:0!important}
 <style>.vm2{flex:none}@media(pointer:coarse),(max-width:640px){.dh #cl{display:none}}#d-appf{--sc:#0e7490}.it{transition:box-shadow .15s,transform .15s}.it:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(194,65,12,.14)}.dp h1{line-height:1.25;border-left:5px solid var(--br);padding-left:12px}</style>
 <style>.it{border-radius:16px;box-shadow:0 1px 2px rgba(60,30,10,.06),0 6px 18px rgba(60,30,10,.05)}.tile{border-radius:16px;box-shadow:0 6px 16px rgba(60,30,10,.12)}.bx{border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgba(60,30,10,.08)}.sec{border-radius:16px;box-shadow:0 4px 16px rgba(60,30,10,.06)}.il tr:hover{background:var(--in)}.chip,.btn,.lb{transition:transform .12s,box-shadow .12s}.chip:active,.btn:active,.lb:active{transform:scale(.96)}.lb:hover{box-shadow:0 6px 14px rgba(242,107,43,.3)}</style>
 <link rel="preload" href="data/jobs.json" as="fetch" crossorigin="anonymous">
+<style>.ttbox{margin:-8px 0 20px}.tth{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}.tth b{display:flex;align-items:center;gap:6px}.tth small{color:var(--mu);font-size:.72rem}.ttl{display:flex;flex-wrap:wrap;gap:8px}.ttl button{background:var(--sf);border:1px solid var(--bd);color:var(--tx);border-radius:10px;padding:8px 12px;font-family:inherit;font-weight:600;font-size:.8rem;line-height:1.3;cursor:pointer;text-align:left}.hd8{display:block;color:var(--mu);font-weight:500;font-size:11px;margin-top:2px}</style>
 <style>.diag li{margin:8px 0;word-break:break-word}</style>
 <style>.grp{grid-column:1/-1;margin:14px 2px 2px;font-size:15px;color:var(--br);border-bottom:2px solid var(--bd);padding-bottom:6px}</style>
 <style>.hmg{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}.hmb{background:var(--sf);border:1px solid var(--bd);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}.hmb h3{background:var(--grad);color:#fff;text-align:center;padding:11px;margin:0;font-size:17px}.hmb ul{list-style:none;margin:0;padding:4px 0;flex:1}.hmb li{border-bottom:1px solid var(--bd)}.hmb .hl{width:100%;text-align:left;background:none;border:0;cursor:pointer;font-family:inherit;display:block;padding:10px 14px;text-decoration:none;color:inherit;font-weight:600;font-size:14px;line-height:1.4}.hmb .hl em{display:inline-block;font-style:normal;font-size:11px;background:#fde8e8;color:#b91c1c;border-radius:99px;padding:1px 8px;margin-left:4px}.hmb .hl:hover{color:var(--br);background:var(--in)}.hmb button{margin:10px auto 14px;padding:9px 26px;border:0;border-radius:99px;background:var(--br);color:#fff;font-weight:700;cursor:pointer}
@@ -811,6 +812,7 @@ body{top:0!important}
 <div class="wrap layout">
   <main>
     <section class="wg" id="wg" aria-label="Live updates"></section>
+    <section class="ttbox" id="tt" aria-label="Top trending"></section>
     <div id="ev" hidden>
       <section class="hero"><h1 id="evh">Official websites of all exams and entrances in one place</h1><p id="evp">TET, SSC, Railway, Bank, UPSC, PSC, Police, Defence, Entrance, Board and PSU – the direct official portal for every exam. Tap “Updates” to see the latest notification, admit card and result for that exam.</p>
         <div class="hs"><svg class="i"><use href="#i-search"/></svg><input type="search" id="eq" placeholder="Search an exam (e.g. CTET, UPTET, NEET)…" aria-label="Search exam"></div></section>
@@ -831,7 +833,7 @@ body{top:0!important}
 <footer class="ft">
   <div class="wrap fg">
     <div class="fcol"><a class="brand" href="#all"><span class="logo"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23ff8a3d%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23e4560f%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2715%27%20fill%3D%27url%28%23g%29%27/%3E%3Cg%20transform%3D%27translate%2832%2032%29%20scale%281%29%20translate%28-32%20-32%29%27%3E%3Crect%20x%3D%2713%27%20y%3D%279%27%20width%3D%2732%27%20height%3D%2742%27%20rx%3D%275%27%20fill%3D%27%23fff%27/%3E%3Cpath%20d%3D%27M20%2019h18M20%2027h18M20%2035h9%27%20stroke%3D%27%233a241a%27%20stroke-width%3D%273.5%27%20stroke-linecap%3D%27round%27/%3E%3Ccircle%20cx%3D%2739%27%20cy%3D%2740%27%20r%3D%2712%27%20fill%3D%27%23fff%27%20stroke%3D%27%233a241a%27%20stroke-width%3D%274%27/%3E%3Cpath%20d%3D%27M48%2049l7%207%27%20stroke%3D%27%233a241a%27%20stroke-width%3D%276%27%20stroke-linecap%3D%27round%27/%3E%3Cpath%20d%3D%27M33.500%2040l4%204%207-8%27%20fill%3D%27none%27%20stroke%3D%27%23168a4a%27%20stroke-width%3D%274%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/g%3E%3C/svg%3E" alt=""></span><span><b>Sarkari Hub</b><small style="color:#9fb0d3">Government Jobs &amp; Results Portal</small></span></a>
-      <p>Latest forms, admit cards, exam city slips, results, answer keys, admissions, syllabus, ITI / 10th pass jobs, outsourcing jobs and essential documents – all with direct official links.</p><span class="live-b"><i></i>Auto-updates every 15 minutes</span></div>
+      <p>Latest forms, admit cards, exam city slips, results, answer keys, admissions, syllabus, ITI / 10th pass jobs, outsourcing jobs and essential documents – all with direct official links.</p><span class="live-b"><i></i>Auto-updates every 5 minutes</span></div>
     <div class="fcol"><h4>Explore</h4><div class="fl2"><a class="fl" href="#all">All</a><a class="fl" href="#jobs">Latest Form</a><a class="fl" href="#admit">Admit Card</a><a class="fl" href="#results">Result</a><a class="fl" href="#key">Answer Key</a><a class="fl" href="#admission">Admission</a><a class="fl" href="#syllabus">Syllabus</a><a class="fl" href="#yojana">Sarkari Yojana</a><a class="fl" href="#iti">10th / ITI Pass</a><a class="fl" href="#outsrc">Outsourcing</a><a class="fl" href="#docs">Documents</a></div></div>
     <div class="fcol"><h4>Quick Links</h4><a class="fl" href="#exams">All Exams – Official Sites</a><a class="fl" href="#saved">Saved Updates</a><button class="fl" data-pg="install">Install App</button><button class="fl" data-pg="about">About Us</button><button class="fl" data-pg="disclaimer">Disclaimer</button><button class="fl" data-pg="privacy">Privacy Policy</button></div>
     <div class="fcol"><div class="fcard"><h4>Disclaimer</h4><p>Sarkari Hub is a private information website and is not affiliated with any government department or board. Always confirm dates, fees and eligibility from the official notification before applying.</p></div></div>
@@ -853,7 +855,7 @@ window.__shX=(function(){
 /* ---------------- link rules (shared by extraction and cleaning) ---------------- */
 const OFFICIAL = /\.(gov|nic|ac|edu|res|mil)\.in$|\.gov$|(^|\.)(ibps|nta|sbi|rbi|cbse|ugc|aicte|upsc|ssc|nabard|sebi|epfindia|esic)\.(in|gov\.in|org\.in|co\.in|org|ac\.in|nic\.in)$|\.org\.in$|(^|\.)ibps\.in$/i;
 // social, app stores, search engines, share buttons, ad / tracking hosts
-const BADH = /(^|\.)(t\.me|telegram\.(me|org)|wa\.me|wa\.link|whatsapp\.com|facebook\.com|fb\.com|fb\.me|instagram\.com|youtube\.com|youtu\.be|vimeo\.com|twitter\.com|x\.com|linkedin\.com|play\.google\.com|apps\.apple\.com|itunes\.apple\.com|apple\.com|microsoft\.com|bit\.ly|tinyurl\.com|t\.co|goo\.gl|snapchat\.com|pinterest\.com|threads\.(net|com)|reddit\.com|quora\.com|medium\.com|tumblr\.com|paypal\.com|razorpay\.com|buymeacoffee\.com|patreon\.com|googletagmanager\.com|google-analytics\.com|doubleclick\.net|gstatic\.com|googleusercontent\.com|w\.org|wordpress\.(org|com)|wp\.com|gravatar\.com|schema\.org|news\.google\.com|profile\.google\.com|accounts\.google\.com|support\.google\.com|policies\.google\.com|maps\.google\.com|plus\.google\.com)$|^(www\.)?google\.(com|co\.in)$/i;
+const BADH = /(^|\.)(t\.me|telegram\.(me|org)|wa\.me|wa\.link|whatsapp\.com|facebook\.com|fb\.com|fb\.me|instagram\.com|youtube\.com|youtu\.be|vimeo\.com|twitter\.com|x\.com|linkedin\.com|play\.google\.com|apps\.apple\.com|itunes\.apple\.com|apple\.com|microsoft\.com|t\.co|snapchat\.com|pinterest\.com|threads\.(net|com)|reddit\.com|quora\.com|medium\.com|tumblr\.com|paypal\.com|razorpay\.com|buymeacoffee\.com|patreon\.com|googletagmanager\.com|google-analytics\.com|doubleclick\.net|gstatic\.com|googleusercontent\.com|w\.org|wordpress\.(org|com)|wp\.com|gravatar\.com|schema\.org|news\.google\.com|profile\.google\.com|accounts\.google\.com|support\.google\.com|policies\.google\.com|maps\.google\.com|plus\.google\.com)$|^(www\.)?google\.(com|co\.in)$/i;
 // news / job-alert / coaching websites: their own pages are never "official" links
 const AGG = /sarkari ?results?|sarkariresult|rojgar ?result|freejobalert|sarkariexam|sarkarijobfind|sarkarialert|jobsarkari|adda247|testbook|jagranjosh|careers360|oliveboard|byjus|unacademy|studyiq|gktoday|naukri|blogspot/i;
 // words that never belong to an exam link
@@ -862,7 +864,7 @@ const GEN = /^(click( here| below| to (download|view|open|apply|visit|check))?( 
 const LANG = /^(hindi|english|server ?[\divx]+|link ?-? ?\d+|option ?\d+|mirror ?\d*|pdf ?-? ?\d+|[\d.]+)$/i;
 const decodeUrl = u => String(u || '').replace(/&(?:amp;)+/gi, '&').replace(/&#0*38;|&#x0*26;/gi, '&').replace(/[\u200b-\u200d\ufeff]/g, '').trim();
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
-const isPdf = u => { try { return /\.(pdf|docx?|xlsx?)$/i.test(new URL(u).pathname); } catch { return false; } };
+const isPdf = u => { try { return /\.(pdf|docx?|xlsx?|jpe?g|png|zip)$/i.test(new URL(u).pathname); } catch { return false; } };
 const cleanLabel = s => String(s || '').replace(/\(?\s*link\s*(?:will\s*be\s*)?active[^)|\n]*\)?/ig, ' ').replace(/click here( to \w+)?|click below|\bhere\b/ig, ' ').replace(/^[\s:|\-–—>»•*()]+|[\s:|\-–—>»•*(]+$/g, '').replace(/\s+/g, ' ').trim();
 const isGenLabel = s => { const c = cleanLabel(s); return !c || GEN.test(c) || GEN.test(String(s).trim()); };
 const findNote = t => { const m = /(link\s*(?:will\s*be\s*)?active[^|\n]{0,50}|(?:available|live)\s*(?:on|from|after)\s*[^|\n]{3,40})/i.exec(t || ''); return m ? m[1].replace(/[\s.,;:\-–]+$/, '').trim().slice(0, 60) : ''; };
@@ -1179,7 +1181,8 @@ function extract(html, pageUrl) {
     const sec = secOfLine.get(ln); if (sec && (sec.k === 'skip' || sec.k === 'faqq')) return;
     const parts = ln.k === 'tr' ? ln.cells.map((c, j) => ({ c, j })) : [{ c: ln.t, j: 0 }];
     for (const { c, j } of parts) for (const m of c.matchAll(LRE())) {
-      const url = decodeUrl(m[2]), h = host(url), raw = m[1].trim();
+      let url = decodeUrl(m[2]); if (/^\/[^\/]/.test(url)) { try { url = new URL(url, pageUrl).href; } catch {} }
+      const h = host(url), raw = m[1].trim();
       if (!/^https?:\/\//i.test(url) || !h || BADH.test(h) || /generatepress|gravatar/i.test(h)) continue;
       if (AGG.test(h) && !isPdf(url)) continue;
       if (h === ph && !isPdf(url)) continue;
@@ -1191,12 +1194,16 @@ function extract(html, pageUrl) {
         note = findNote(after);
         if (!ctx || isGenLabel(ctx) && !before) { for (let q = i - 1; q >= 0 && q >= i - 3; q--) { const p = lines[q]; if (p.k === 'tr' || p.t.includes(MA)) break; const pt = plain(p.t); if (pt && pt.length <= 140) { ctx = cleanLabel(pt.replace(BUL, '')); break; } } }
       }
+      const SHIFT = /\b(shift|paper|phase|stage|tier|session|zone|set|day|group|trade|subject)\b|\b\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\b/i;
+      const pre = cleanLabel(before.split(/click here|\|+/i).pop().replace(BUL, ''));
+      if (ln.k === 'tr' && j > 0 && pre && pre.length < 60 && SHIFT.test(pre) && !ctx.includes(pre)) ctx = ctx ? ctx + ' - ' + pre : pre;
       if (!note) { const nx = lines[i + 1]; if (nx && nx.k !== 'tr' && !nx.t.includes(MA)) note = findNote(plain(nx.t)); }
       const text = cleanLabel(raw);
       const bare = x => { const q = cleanLabel(x); return !q || /^(click|here|link|download|view|open|get|check|go|visit|pdf|more|read more|watch video)$/i.test(q); };
       const own = text && !bare(raw) && !LANG.test(text), rowT = ctx && !bare(ctx) && !LANG.test(ctx);
       let label;
-      if (own && !(rowT && GEN.test(text) && ctx.length > text.length)) label = text;
+      if (own && rowT && SHIFT.test(text) && text.length < 60 && !ctx.includes(text)) label = ctx + ' - ' + text;
+      else if (own && !(rowT && GEN.test(text) && ctx.length > text.length)) label = text;
       else if (rowT) label = LANG.test(text) && text ? ctx + ' (' + text + ')' : ctx;
       else label = text || raw;
       label = label.slice(0, 150).trim();
@@ -1217,7 +1224,7 @@ function extract(html, pageUrl) {
     qualification: o.qualification || first(/qualification|eligib|education/i), eligList: o.eligList || [], selection: o.selection || first(/selection|mode of/i),
     pattern: o.pattern || [], benefits: o.benefits || [], docs: o.docs || [], howto: o.howto || [], instr: o.instr || [], paymode: o.paymode || '',
     dates, fee, extra: uniq(o.extra).slice(0, 40), tables: o.tables.slice(0, 8), more: o.more, faq,
-    links: dedupeLinks(links).slice(0, 120), posts: o.posts || [], catvac: o.catvac || null, posted
+    links: dedupeLinks(links).slice(0, 200), posts: o.posts || [], catvac: o.catvac || null, posted
   };
   return derive(res);
 }
@@ -1236,7 +1243,7 @@ var HI={
 "Home":"होम","All":"सभी","Latest Form":"नए फॉर्म","Latest Jobs":"नई नौकरियां","Jobs":"नौकरी","Admit Card":"एडमिट कार्ड","Admit":"एडमिट","Result":"रिजल्ट","Answer Key":"आंसर की","Key":"आंसर की","Syllabus":"सिलेबस","Admission":"एडमिशन","Sarkari Yojana":"सरकारी योजना","Yojana":"योजना","Documents":"दस्तावेज़","10th / ITI Pass":"10वीं / ITI पास","Outsourcing":"आउटसोर्सिंग","Saved":"सेव किए गए","Saved Updates":"सेव किए गए अपडेट","All Exams – Official Sites":"सभी परीक्षाएं – आधिकारिक साइट","Install App":"ऐप इंस्टॉल करें","About Us":"हमारे बारे में","Disclaimer":"अस्वीकरण","Privacy Policy":"गोपनीयता नीति","Contact Us":"संपर्क करें","Contact":"संपर्क","Explore":"एक्सप्लोर करें","Quick Links":"त्वरित लिंक","Back to top":"ऊपर जाएं","Close":"बंद करें","Fetch All":"सब लाएं","Updates":"अपडेट","Click Here":"यहां क्लिक करें","IMPORTANT LINKS":"महत्वपूर्ण लिंक",
 "Government Jobs & Results Portal":"सरकारी नौकरी और रिजल्ट पोर्टल",
 "Latest forms, admit cards, exam city slips, results, answer keys, admissions, syllabus, ITI / 10th pass jobs, outsourcing jobs and essential documents – all with direct official links.":"नए फॉर्म, एडमिट कार्ड, परीक्षा शहर पर्ची, रिजल्ट, आंसर की, एडमिशन, सिलेबस, ITI / 10वीं पास नौकरियां, आउटसोर्सिंग नौकरियां और ज़रूरी दस्तावेज़ – सब कुछ सीधे आधिकारिक लिंक के साथ।",
-"Auto-updates every 15 minutes":"हर 15 मिनट में अपने आप अपडेट","auto-updates every 15 min":"हर 15 मिनट में अपने आप अपडेट","Official Exam Portals & Guides":"आधिकारिक परीक्षा पोर्टल और गाइड",
+"Auto-updates every 5 minutes":"हर 15 मिनट में अपने आप अपडेट","auto-updates every 5 min":"हर 15 मिनट में अपने आप अपडेट","Official Exam Portals & Guides":"आधिकारिक परीक्षा पोर्टल और गाइड",
 "Found a mistake or have a suggestion? Message the developer on Instagram.":"कोई गलती मिली या सुझाव है? डेवलपर को Instagram पर मैसेज करें।",
 "Sarkari Hub is a private information website and is not affiliated with any government department or board. Always confirm dates, fees and eligibility from the official notification before applying.":"Sarkari Hub एक निजी सूचना वेबसाइट है और किसी सरकारी विभाग या बोर्ड से जुड़ी नहीं है। आवेदन से पहले तिथि, फीस और पात्रता की पुष्टि हमेशा आधिकारिक अधिसूचना से करें।",
 "Developed with":"प्यार से बनाया","by":"द्वारा","| All Rights Reserved":"| सर्वाधिकार सुरक्षित","Source:":"स्रोत:","Show more":"और दिखाएं","Telegram Exam Alerts":"टेलीग्राम परीक्षा अलर्ट",
@@ -1322,8 +1329,8 @@ document.body.insertAdjacentHTML('afterbegin',sp+'</svg>');
 function I(n,c){return'<svg class="i'+(c?' '+c:'')+'"><use href="#i-'+n+'"/></svg>'}
 var parseAge=window.__shX.parseAge,noDates=window.__shX.noDates;
 var $=function(i){return document.getElementById(i)},TOOL='https://pdflytools.github.io/Home/';
-var TABS=[['all','All','layers'],['jobs','Latest Form','file'],['admit','Admit Card','id'],['results','Result','chart'],['key','Answer Key','key'],['admission','Admission','cap'],['syllabus','Syllabus','book'],['yojana','Sarkari Yojana','wallet'],['iti','10th / ITI Pass','tools'],['outsrc','Outsourcing','users'],['docs','Documents','file']],VIEWS=['all','jobs','admit','results','key','admission','syllabus','yojana','iti','outsrc','docs','saved','exams'];
-var FILE={jobs:'jobs',admit:'admit',results:'results',key:'answerkey',admission:'admission',syllabus:'syllabus',yojana:'yojana'},TN={jobs:'Latest Form',admit:'Admit Card',results:'Result',key:'Answer Key',admission:'Admission',syllabus:'Syllabus',yojana:'Sarkari Yojana'};
+var TABS=[['all','All','layers'],['results','Result','chart'],['admit','Admit Card','id'],['jobs','Latest Job','file'],['key','Answer Key','key'],['syllabus','Syllabus','book'],['admission','Admission','cap'],['cert','Certificate','file'],['outsrc','Outsourcing','users'],['imp','Important','pin'],['yojana','Sarkari Yojana','wallet'],['iti','10th / ITI Pass','tools'],['docs','Documents','file']],VIEWS=['all','jobs','admit','results','key','admission','syllabus','cert','imp','yojana','iti','outsrc','docs','saved','exams'];
+var FILE={jobs:'jobs',admit:'admit',results:'results',key:'answerkey',admission:'admission',syllabus:'syllabus',yojana:'yojana'},TN={jobs:'Latest Form',admit:'Admit Card',results:'Result',key:'Answer Key',admission:'Admission',syllabus:'Syllabus',yojana:'Sarkari Yojana',cert:'Certificate',osrc:'Outsourcing',imp:'Important'};
 var BXC={jobs:'#4338ca',admit:'#0e7490',results:'#047857',key:'#b45309',admission:'#be185d',syllabus:'#0f766e',yojana:'#7c3aed'},BXI={jobs:'file',admit:'id',results:'chart',key:'key',admission:'cap',syllabus:'book',yojana:'wallet'};
 var ADM=[['All',null,''],['Exam City / Slip',/\b(exam city|city intimation|city slip|intimation slip|city details|exam centre details?)\b/i,'pin'],['Admit Card',/admit card|hall ticket|call letter/i,'id']],CITY=/\b(exam city|city intimation|city slip|intimation slip|city details|exam centre details?)\b/i;
 /* ---------- Classifier: one place that decides category, state and age of every update ---------- */
@@ -1386,7 +1393,7 @@ var LB={apply:'Apply Link',pay:'Fee Payment Link',login:'Login Link',status:'App
 var IC={apply:'send',pay:'wallet',login:'lock',status:'clock',correction:'edit',admit:'id',city:'pin',result:'chart',cutoff:'trend',key:'key',notice:'file',syllabus:'book',site:'globe'};
 var LG=[['Apply, Login & Payment',['apply','login','pay','status','correction']],['Admit Card, Result & Answer Key',['admit','city','result','cutoff','key']],['Notification & Syllabus',['notice','syllabus']],['Official Website',['site']]];
 var JUNK=/reddit|quora|google (news|discover)|preferred source|\bios\b|android|\b(pdf|word|excel|powerpoint|ppt|image|jpg|png) to (pdf|word|excel|powerpoint|ppt|image|jpg|png)\b|age calculat|compress pdf|merge pdf|split pdf|\bapp\b|whatsapp|telegram|join (us|our)|follow|subscribe|facebook|instagram|threads|youtube|twitter|video|channel|download (the |our )?app\b|mobile app\b|privacy|contact us|about us|disclaimer|converter|resume|biodata|calculator|sarkari ?result|rojgar ?result|free ?job ?alert|sarkari ?exam|job ?alert/i;
-var BADH=/(^|\.)(t\.me|telegram\.(me|org)|wa\.me|wa\.link|whatsapp\.com|facebook\.com|fb\.com|instagram\.com|youtube\.com|youtu\.be|vimeo\.com|twitter\.com|x\.com|linkedin\.com|snapchat\.com|pinterest\.com|threads\.(net|com)|play\.google\.com|apps\.apple\.com|itunes\.apple\.com|apple\.com|reddit\.com|quora\.com|medium\.com|news\.google\.com|profile\.google\.com|accounts\.google\.com|support\.google\.com|policies\.google\.com|bit\.ly|tinyurl\.com|t\.co|goo\.gl)$|^(www\.)?google\.(com|co\.in)$|(sarkariresult|sarkari-result|freejobalert|rojgarresult|rojgar-result|sarkarijobfind|sarkariexam|jobsarkari|adda247|testbook|jagranjosh|careers360|oliveboard|byjus|unacademy|studyiq|gktoday|naukri|blogspot)\./i;
+var BADH=/(^|\.)(t\.me|telegram\.(me|org)|wa\.me|wa\.link|whatsapp\.com|facebook\.com|fb\.com|instagram\.com|youtube\.com|youtu\.be|vimeo\.com|twitter\.com|x\.com|linkedin\.com|snapchat\.com|pinterest\.com|threads\.(net|com)|play\.google\.com|apps\.apple\.com|itunes\.apple\.com|apple\.com|reddit\.com|quora\.com|medium\.com|news\.google\.com|profile\.google\.com|accounts\.google\.com|support\.google\.com|policies\.google\.com|t\.co)$|^(www\.)?google\.(com|co\.in)$|(sarkariresult|sarkari-result|freejobalert|rojgarresult|rojgar-result|sarkarijobfind|sarkariexam|jobsarkari|adda247|testbook|jagranjosh|careers360|oliveboard|byjus|unacademy|studyiq|gktoday|naukri|blogspot)\./i;
 var HOT=/\bssc\b|cgl|chsl|\bmts\b|\bgd\b|rrb|railway|ntpc|group d|\balp\b|upsc|ibps|sbi|\bpo\b|clerk|police|constable|\bsi\b|\btet\b|ctet|uptet|neet|jee|cuet|\bnda\b|\bcds\b|agniveer|army|navy|air force|bpsc|uppsc|upsssc|\bpet\b|lekhpal|patwari|teacher|kvs|nvs|bank|nursing|aiims|ssb|capf/i;
 var KD=[['start','Form Start Date',function(l){return/begin|start|open|commenc/i.test(l)&&!/exam|test|result|admit|answer/i.test(l)}],['last','Form Last Date',function(l){return/last|closing|deadline|end date/i.test(l)&&!/exam|result|admit|fee|payment|correction/i.test(l)}],
  ['fee','Fee Payment Last Date',function(l){return/(fee|payment).*(date|last)|last.*(fee|payment)|fee payment/i.test(l)}],['corr','Correction Window',function(l){return/correction|edit window|modification/i.test(l)}],
@@ -1395,7 +1402,7 @@ var KD=[['start','Form Start Date',function(l){return/begin|start|open|commenc/i
 var CORE={jobs:['start','last','fee','admit','exam','result'],admission:['start','last','fee','admit','exam','result'],admit:['admit','city','exam','key','result'],results:['exam','result','dv'],key:['exam','key','result'],syllabus:['exam'],yojana:[]};
 var CATF=[['General / UR',/gen|\bur\b|unreserved/i],['OBC',/obc|\bbc\b|ebc/i],['EWS',/ews/i],['SC',/\bsc\b/i],['ST',/\bst\b/i],['Female',/female|women|woman/i],['PwD / PH',/pwd|\bph\b|divyang|disab/i],['Ex-Servicemen',/ex-?service/i]];
 var MN={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11},PAGE=30;
-var DB={jobs:[],admit:[],results:[],key:[],admission:[],syllabus:[],yojana:[]},seen={},tab=(location.hash||'#all').slice(1),cat=0,shown=PAGE,saved={},TOP={};
+var DB={jobs:[],admit:[],results:[],key:[],admission:[],syllabus:[],yojana:[],cert:[],osrc:[],imp:[]},seen={},tab=(location.hash||'#all').slice(1),cat=0,shown=PAGE,saved={},TOP={};
 try{saved=JSON.parse(localStorage.getItem('sh_saved')||'{}')}catch(e){}
 if(VIEWS.indexOf(tab)<0)tab='jobs';
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -1412,7 +1419,7 @@ function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){
 function quickFacts(x,org){var T=String(x.title),f=[],m;f.push({label:'Organization / Department',value:org});if((m=/advt\.?\s*(?:no\.?)?\s*[:\-]?\s*([A-Za-z0-9][A-Za-z0-9\/\-\.]{1,24})/i.exec(T)))f.push({label:'Advertisement No.',value:m[1].replace(/[.\-\/]+$/,'')});if((m=/\b([\d,]{1,7})\s*(?:post|posts|vacanc)/i.exec(T)))f.push({label:'Total Posts',value:m[1]});if((m=/\b(20\d\d(?:-\d{2})?)\b/.exec(T)))f.push({label:'Year / Session',value:m[1]});f.push({label:'Update Type',value:TN[x._t]||''});return f}
 function ct(s,n){s=String(s);return s.length>n?s.slice(0,n).replace(/\s+\S*$/,'')+'\u2026':s}
 function srcU(x){return x&&x.source&&/^https?:\/\//i.test(x.source.url||'')?x.source.url:''}
-function pop(x){var s=isFam(x)&&liveX(x,'all')?200:0;if(HOT.test(x.title)||/\bib\b|isro|drdo|acio|uppsc|bpsc|rbi|india post|\bgds\b/i.test(x.title))s+=40;var n=parseInt(String(x.vacancies||'').replace(/\D/g,''),10)||0;if(n)s+=Math.min(30,Math.log10(n+1)*9);s+=Math.max(0,30-(Date.now()-new Date(x.posted))/36e5/12);if(/admit card|result/i.test(x.title))s+=8;var l=left(x);if(l!==null&&l>=0&&l<=10)s+=10;return s}
+function pop(x){var s=isFam(x)&&liveX(x,'all')?200:0;if(HOT.test(x.title)||/\bib\b|isro|drdo|acio|uppsc|bpsc|rbi|india post|\bgds\b/i.test(x.title))s+=40;var n=parseInt(String(x.vacancies||'').replace(/\D/g,''),10)||0;if(n)s+=Math.min(30,Math.log10(n+1)*9);if(x.posted)s+=Math.max(0,30-(Date.now()-new Date(x.posted))/36e5/12)||0;if(/admit card|result/i.test(x.title))s+=8;var l=left(x);if(l!==null&&l>=0&&l<=10)s+=10;return s}
 var FAM=/\b(rrb|rrc|railway|ssc|upsc|upsssc|upessc|uppsc|uppbpb|upprpb|police|constable|nta|cuet|neet|jee|ugc[ -]net|ctet|uptet|tet|tgt|pgt|kvs|nvs)\b/i;
 function isFam(x){var t=x.title||'';return(FAM.test(t)||/\bUP\b|Uttar Pradesh/.test(t))&&!/\bibps\b|gramin|grameen|yojana|yojna|scheme/i.test(t)}
 function liveX(x,k){if(x._old)return false;if(/jobs|admission|all/.test(k)){var l=left(x);if(l!==null)return l>=0}return Date.now()-effOf(x)<60*864e5}
@@ -1428,7 +1435,7 @@ function isGen(s){return!s||s.length<3||TGEN.test(s.replace(/[^a-z ]/gi,'').trim
 function lnote(l){var v=[];Object.keys(l).forEach(function(k){var t=lstr(l[k]);if(t)v.push(t)});var m=/link\s*(?:will\s*be\s*)?active(?:\s*(?:on|from|date|after))?\s*[:\-\u2013\u2014]?\s*([^|\n(]{3,40})/i.exec(v.join(' | '));if(!m)return null;return{txt:m[1].replace(/[\s.,;:\-\u2013]+$/,'').trim(),date:pd(m[1])}}
 var CAN={correction2:'',apply:'Apply Online',login:'Login / Registration',pay:'Pay Application Fee',status:'Check Application Status',correction:'Edit / Correction Form',city:'Check Exam City',admit:'Download Admit Card',key:'Download Answer Key',result:'Check Result',cutoff:'Download Cutoff Marks',notice:'Download Official Notification',syllabus:'Download Syllabus',site:'Official Website'};
 var TMAP={'result':'Check Result','results':'Check Result','view result':'Check Result','check result':'Check Result','notification':'Download Official Notification','official notification':'Download Official Notification','notice':'Download Notice','website':'Official Website','visit website':'Official Website','official site':'Official Website','official website':'Official Website','apply':'Apply Online','apply now':'Apply Online','apply here':'Apply Online','login':'Login / Registration','registration':'Login / Registration','download':'Download PDF','download pdf':'Download PDF','open pdf':'Download PDF','view pdf':'Download PDF','pdf':'Download PDF','download link':'Download Link'};
-var DOMT=/^(https?:\/\/)?(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i,TGEN2=/^(click( here| below)?|here|link|view|open|visit|get|check|go|direct link|read more|more|official link|related link|hindi|english|server ?[\divx]*|link ?-? ?\d+|option ?\d+|mirror ?\d*)$/i,ACT=/\b(download|apply|check|view|login|log in|register|registration|result|admit|hall ticket|notice|notification|syllabus|answer key|status|form|correction|edit|fee|payment|pay|mock|city|slip|cut ?off|merit|score|brochure|advertisement|advt|walk-in|details|pdf|marksheet|certificate|interview|schedule|date|list|counselling|vacancy)\b/i;
+var DOMT=/^(https?:\/\/)?(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i,TGEN2=/^(click( here| below)?|here|link|view|open|visit|get|check|go|direct link|read more|more|official link|related link|hindi|english|server ?[\divx]*|link ?-? ?\d+|option ?\d+|mirror ?\d*)$/i,ACT=/\b(download|apply|check|view|login|log in|register|registration|result|admit|hall ticket|notice|notification|syllabus|answer key|status|form|correction|edit|fee|payment|pay|mock|city|slip|cut ?off|merit|score|brochure|advertisement|advt|walk-in|details|pdf|marksheet|certificate|interview|schedule|date|list|counselling|vacancy|shift|paper|phase|stage|tier|session|zone|server|set|link)\b/i;
 function capw(w){return w.replace(/\b[a-z]/g,function(c){return c.toUpperCase()})}
 /* what a link does, read from its address (admit / result / answer key / apply ...) */
 function urlKind(u){var o,p;try{o=new URL(u);p=decodeURIComponent(o.pathname+' '+o.search+' '+o.hash).toLowerCase()}catch(e){return''}
@@ -1467,20 +1474,21 @@ function finalTitle(r,x){
   else if(r.k==='site'&&!ACT.test(n))n=(urlKind(r.url)&&CAN[urlKind(r.url)])||'Official Website';
   n=n.replace(/^for\s+/i,'');
   return n.charAt(0).toUpperCase()+n.slice(1)}
+var DOCX=/\.(pdf|docx?|xlsx?|jpe?g|png|zip)(\?|#|$)/i;
 function linkSet(x){var raw=[],su={},SH={};
   [x.source].concat(x.sources||[]).forEach(function(q){if(q&&q.url&&q.url!=='#'){var hh=hostOf(q.url);if(hh)SH[hh]=1}});
   (x.links||[]).forEach(function(l){
     if(!l||typeof l!=='object'||!l.url||!/^https?:\/\//i.test(l.url))return;
     var h=l.host||hostOf(l.url),cs=lcands(l),all=cs.join(' ');
-    if(JUNK.test(all)||BADH.test(h)||/generatepress|wordpress|gravatar/i.test(h)||(SH[h]&&!/\.pdf(\?|#|$)/i.test(l.url)))return;
+    if(JUNK.test(all)||(BADH.test(h)&&!(/sarkari|rojgar|freejob/i.test(h)&&DOCX.test(l.url)))||/generatepress|wordpress|gravatar/i.test(h)||(SH[h]&&!DOCX.test(l.url)))return;
     var tx=cleanT(cs.map(cleanT).filter(function(c){return!isGen(c)})[0]||''),key=l.url+'|'+tx.toLowerCase();
     if(su[key])return;su[key]=1;
     var k=infer(LB[l.kind]?l.kind:'site',tx||all);
-    if(AGG.test(h)&&k!=='notice')return;
+    if(AGG.test(h)&&k!=='notice'&&!DOCX.test(l.url))return;
     raw.push({k:k,name:tx,host:h,url:l.url,off:l.official,nt:lnote(l)})});
   raw.forEach(function(r){r.name=finalTitle(r,x)});
-  var seenT={};raw=raw.filter(function(r){var h=r.host||'',pth='';try{var o=new URL(r.url);pth=isRootUrl(r.url)?'/':o.pathname}catch(e){}var kk=r.name.toLowerCase()+'|'+h+'|'+pth;if(seenT[kk])return false;seenT[kk]=1;return true});
-  var cnt={},GN=/^(official website|download pdf|download link)$/i;raw=raw.filter(function(r){var k=r.name.toLowerCase();cnt[k]=(cnt[k]||0)+1;return!(GN.test(r.name)&&cnt[k]>4)});
+  var seenT={};raw=raw.filter(function(r){var h=r.host||'',pth='';try{var o=new URL(r.url);pth=isRootUrl(r.url)?'/':o.pathname}catch(e){}var kk=r.name.toLowerCase()+'|'+r.url;if(seenT[kk])return false;seenT[kk]=1;return true});
+  var cnt={};
   cnt={};raw.forEach(function(r){var k=r.name.toLowerCase();cnt[k]=(cnt[k]||0)+1;if(cnt[k]>1)r.name+=' ('+cnt[k]+')'});
   return raw}
 var SD=/\b\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}\b|\b\d{1,2}(?:st|nd|rd|th)?[\s\-.,]*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s\-.,]+\d{1,2}(?:st|nd|rd|th)?[\s,.\-]*\d{4}\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,.\-]+\d{4}\b/i,DL=/date|begin|start|last|closing|deadline|exam|admit|hall ticket|result|correction|payment|schedule|release|declared|interview|verification|upload|window|opening|merit|answer key|objection/i,ND=/\b(post|posts|vacanc\w*|total|name|age|qualif\w*|salary|pay scale|eligib\w*|category|gen|general|obc|ews|sc|st|female|pwd|fee)\b/i,BADR=/calculat|\btools?\b/i,NOTEXAM=/post(ed)?[\s_-]*(date|time|on)|posted|updated|published|added|created|uploaded|modified|notification date|advt date|advertisement date|released on/i,EXAMREL=/exam|test|admit|hall ticket|result|answer|key|objection|correction|fee|payment|form|apply|application|registration|last|start|begin|open|clos|deadline|interview|verification|physical|document|merit|counsel|city|slip|schedule|cut ?off|mains|prelim|cbt|typing|skill|medical|upload|window|release|declar|dv\b/i;
@@ -1493,33 +1501,129 @@ function nm(u){try{var p=decodeURIComponent(new URL(u).pathname).split('/').filt
 /* Telegram exam alerts: put your bot username here (without @), e.g. var TG_BOT='SarkariHubAlertsBot'; leave empty to hide the button */
 var TG_BOT='';
 function tgBanner(){var b=$('tgb');if(!b)return;if(!TG_BOT){b.innerHTML='';return}var u='https://t.me/'+encodeURIComponent(TG_BOT)+'?start=web';b.innerHTML='<a class="tgc" href="'+u+'" target="_blank" rel="noopener"><span class="tgi">'+I('send')+'</span><span class="tgt"><b>Get your exam updates on Telegram</b><small>Choose your exams once. Notification, admit card, answer key, result and more arrive in your chat.</small></span><span class="tgb2">Start Bot</span></a>';var f=$('tgf');if(f){f.setAttribute('href',u);f.hidden=false}}
-var SRP={jobs:'latestjob',admit:'admitcard',results:'result',key:'answerkey',syllabus:'syllabus',admission:'admission'},SR={},SRAT=0;
-try{SR=JSON.parse(localStorage.getItem('sh_sr'))||{}}catch(e){}
-function nurl(u){return String(u||'').toLowerCase().replace(/^https?:\/\/(www\.)?/,'').replace(/[?#].*$/,'').replace(/\/+$/,'')}
-function parseSR(html,base){var d=new DOMParser().parseFromString(html,'text/html'),seenU={},out=[];
-  [].forEach.call(d.querySelectorAll('script,style,nav,header,footer'),function(e){e.remove()});
-  [].forEach.call(d.querySelectorAll('a[href]'),function(a){var u;try{u=new URL(a.getAttribute('href'),base)}catch(e){return}
-    var t=a.textContent.replace(/\s+/g,' ').trim(),k=nurl(u.href);
-    if(!/(^|\.)sarkariresult\.com$/.test(u.hostname)||u.pathname.length<4||seenU[k]||t.length<14)return;
-    if(/\/(category|tag|page|latestjob|admitcard|result|answerkey|syllabus|admission|contact[a-z-]*|privacy[a-z-]*|disclaimer|about[a-z-]*|search|important)\/?$/i.test(u.pathname))return;
-    if(!/online form|recruitment|vacanc|result|admit|exam|answer key|syllabus|admission|score|merit|cut ?off|counsel|apply|20\d\d/i.test(t))return;
-    seenU[k]=1;out.push({t:t.slice(0,200),u:u.href})});
-  return out.slice(0,120)}
-/* puts the list in the same serial as Sarkari Result and adds entries the saved data does not have yet */
-function mergeSR(t){var list=SR[t];if(!list||!list.length||!DB[t])return;var byU={},byK={},now=new Date().getFullYear();
-  DB[t]=DB[t].filter(function(x){return!x._sr});
-  DB[t].forEach(function(x){delete x.sr;(x.sources||[x.source]).forEach(function(s){if(s)byU[nurl(s.url)]=x});var k=dkey(x);if(k)byK[k]=x});
-  list.forEach(function(e,i){var y=years(e.t);if(y.length&&Math.max.apply(null,y)<=now-2)return;
-    var x=byU[nurl(e.u)]||byK[dkey({title:e.t})];
-    if(!x){var s={name:'Sarkari Result',url:e.u};x={id:'sr-'+t+'-'+nurl(e.u).replace(/[^a-z0-9]+/g,'-'),title:e.t,posted:'',source:s,sources:[s],dates:[],links:[],_t:t};try{x=sane(x)}catch(err){return}x._sr=1;DB[t].push(x);byU[nurl(e.u)]=x}
-    if(x.sr===undefined)x.sr=i});
-  DB[t].sort(nwest)}
-function syncSR(){if(!window.__shX||!window.__shRaw||Date.now()-SRAT<6e5)return;SRAT=Date.now();
-  Object.keys(SRP).forEach(function(t){var u='https://www.sarkariresult.com/'+SRP[t]+'/',p=PROXY[0](u);
-    window.__shRaw(p,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(s){var l=parseSR(s,u);if(l.length<5)return;SR[t]=l;LIVEOK=1;
-      try{localStorage.setItem('sh_sr',JSON.stringify(SR))}catch(e){}mergeSR(t);sched();PRE=0;setTimeout(prefetch,800)}).catch(function(){})})}
-setInterval(syncSR,6e5);document.addEventListener('visibilitychange',function(){if(!document.hidden)syncSR()});setTimeout(syncSR,2500);
-function applyFeed(t,j){var its=j.items||[];if(seen[t]&&seen[t]===j.updated&&DB[t].length&&DB[t].length)return true;DB[t]=its.filter(function(i){return i&&i.title}).map(function(i){i._t=t;var r;window.__shX.scrub(i);if(i.fee)i.fee=i.fee.filter(function(f){return!/\|/.test(f.value)});try{r=sane(i);var sum=(r.posts||[]).reduce(function(s,p){return s+(parseInt(String(p.total).replace(/,/g,''),10)||0)},0);if(sum&&(!r.vacancies||/^(19|20)\d\d$/.test(r.vacancies)))r.vacancies=String(sum)}catch(e){i.dates=i.dates||[];i.fee=i.fee||[];i.extra=i.extra||[];i.posts=i.posts||[];r=i}try{classify(r);r._eff=effTime(r)}catch(e2){r._c={};r._st=[];r._eff=new Date(r.posted).getTime()||0;r._old=0}return r});DB[t]=fuzzy(dedupe(DB[t].filter(keep)));mergeSR(t);seen[t]=j.updated;return true}
+/* ================= SARKARI RESULT LIVE: same lists, same serial, newest first ================= */
+var SRS={results:'result',admit:'admitcard',jobs:'latestjob',key:'answerkey',syllabus:'syllabus',admission:'admission'},
+  SRK=['results','admit','jobs','key','syllabus','admission','cert','osrc','imp'],SRMS=3e5,SRMAX=300,
+  SRL={at:0,top:[],sec:{},home:{}},BASE={},OBJ={},TOPL=[],PD={},SRP0=null,DQ={},DTMR=0;
+try{var s0=JSON.parse(localStorage.getItem('sh_sr2'));if(s0&&s0.sec)SRL=s0}catch(e){}
+try{PD=JSON.parse(localStorage.getItem('sh_pd'))||{}}catch(e){}
+function nurl(u){return String(u||'').toLowerCase().replace(/^https?:\/\/(www\.)?/,'').replace(/#.*$/,'').replace(/\?.*$/,'').replace(/(%20)+$/,'').replace(/\/+$/,'')}
+function hsh(s){var h=5381,i=s.length;while(i)h=(h*33^s.charCodeAt(--i))>>>0;return h.toString(36)}
+function srSave(){try{localStorage.setItem('sh_sr2',JSON.stringify(SRL))}catch(e){}}
+function pdSave(){try{var k=Object.keys(PD);if(k.length>1500)k.sort(function(a,b){return PD[a].at-PD[b].at}).slice(0,k.length-1500).forEach(function(i){delete PD[i]});localStorage.setItem('sh_pd',JSON.stringify(PD))}catch(e){}}
+
+/* ---------- network: your Cloudflare worker first, public proxies only if it fails ---------- */
+function tfetch(p,ms){var c=window.AbortController?new AbortController():null,t=setTimeout(function(){if(c)c.abort()},ms);
+  return window.__shRaw(p,{cache:'no-store',signal:c?c.signal:undefined}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(function(s){clearTimeout(t);return s},function(e){clearTimeout(t);throw e})}
+function pageGet(target,force,ok){
+  var first=tfetch(LIVE_PROXY+encodeURIComponent(target)+(force?'&fresh=1':''),12000).then(function(s){if(!ok(s))throw new Error('bad page');return s});
+  return first.catch(function(){return Promise.any(PUBLIC.map(function(f){return tfetch(f(target),15000).then(function(s){if(!ok(s))throw new Error('bad page');return s})}))})}
+function bust(u,force){return u+(u.indexOf('?')>-1?'&':'?')+'sh='+(force?Date.now():Math.floor(Date.now()/SRMS))}
+function okHtml(s){return s.length>1500&&/<a\s/i.test(s)&&/sarkari/i.test(s)}
+
+/* ---------- parsing ---------- */
+var SRSOC=/(^|\.)(youtube\.com|youtu\.be|instagram\.com|facebook\.com|x\.com|twitter\.com|t\.me|whatsapp\.com|wa\.me|play\.google\.com|apple\.com|threads\.(net|com)|linkedin\.com)$/i,
+  SRPAGE=/^\/(result|admitcard|latestjob|answerkey|syllabus|admission|certificate|outsourcing|important)\/?$/i,
+  SRNAV=/^\/(about-us|terms-and-conditions|contactus|contact-us|privacy-policy|disclaimer)?\/?$/i,
+  SRKEY={result:'results',admitcard:'admit',latestjob:'jobs',answerkey:'key',syllabus:'syllabus',admission:'admission',certificate:'cert',outsourcing:'osrc',important:'imp'};
+function srDoc(html){var d=new DOMParser().parseFromString(html,'text/html');
+  [].forEach.call(d.querySelectorAll('script,style,noscript,nav,header,footer,#site-navigation,.main-navigation,.menu'),function(e){e.remove()});return d}
+function srA(a,base){var u;try{u=new URL(a.getAttribute('href'),base)}catch(e){return null}
+  var t=a.textContent.replace(/\s+/g,' ').trim(),h=u.hostname.replace(/^www\./,'');
+  if(!/^https?:$/.test(u.protocol)||SRSOC.test(h))return null;
+  return{t:t.slice(0,200),u:u.href,own:h==='sarkariresult.com',path:u.pathname}}
+function parseHome(html){var base='https://www.sarkariresult.com/',d=srDoc(html),segs=[],cur={k:'',a:[],end:0};segs.push(cur);
+  [].forEach.call(d.querySelectorAll('a[href]'),function(a){var o=srA(a,base);if(!o)return;
+    var m=o.own&&SRPAGE.exec(o.path);
+    if(/^view more$/i.test(o.t)){cur.end=1;cur={k:'',a:[],end:0};segs.push(cur);return}
+    if(m&&/^(results?|admit ?cards?|latest ?jobs?|answer ?keys?|syllabus|admissions?|certificates?|outsourcing.*|important)$/i.test(o.t)){cur={k:SRKEY[m[1].toLowerCase()],a:[],end:0};segs.push(cur);return}
+    if(o.t.length<8||/^(sarkari ?result®?$|www\.)/i.test(o.t)||(o.own&&SRNAV.test(o.path)))return;
+    if(o.own&&SRPAGE.test(o.path)&&!/outsourcing/i.test(o.path))return;
+    cur.a.push({t:o.t,u:o.u})});
+  var sec={},top=[],first=-1;
+  segs.forEach(function(s,i){if(s.k&&s.end&&s.a.length){if(first<0)first=i;sec[s.k]=s.a}});
+  for(var i=0;i<first;i++)top=top.concat(segs[i].a);
+  var seen={};top=top.filter(function(e){var k=e.t.toLowerCase();if(seen[k])return false;seen[k]=1;return true}).slice(0,24);
+  return{top:top,sec:sec}}
+function parseList(html,url){var d=srDoc(html),root=d.querySelector('.entry-content,main,article')||d.body,all=root.querySelectorAll('li a[href]'),seen={},out=[];
+  if(all.length<5)all=root.querySelectorAll('a[href]');
+  for(var i=0;i<all.length&&out.length<SRMAX;i++){var o=srA(all[i],url);if(!o||o.t.length<8)continue;
+    if(o.own&&(SRPAGE.test(o.path)||SRNAV.test(o.path)))continue;
+    var k=nurl(o.u)+'|'+o.t.toLowerCase();if(seen[k])continue;seen[k]=1;out.push({t:o.t,u:o.u})}
+  return out}
+/* home page order first (it changes first), then the rest of the category page */
+function joinList(a,b){var seen={},out=[];(a||[]).concat(b||[]).forEach(function(e){var k=nurl(e.u)+'|'+e.t.toLowerCase();if(!seen[k]){seen[k]=1;out.push(e)}});return out.slice(0,SRMAX)}
+
+/* ---------- build the on-screen lists ---------- */
+function baseIndex(){var m={};Object.keys(BASE).forEach(function(t){BASE[t].forEach(function(x){(x.sources||[x.source]).forEach(function(s){if(!s||!/^https?:/.test(s.url||''))return;var k=nurl(s.url);(m[k]=m[k]||{})[t]=x;m[k].any=m[k].any||x})})});return m}
+function cp(o){var r={},k;for(k in o)r[k]=o[k];return r}
+function typeOf(k,title){if(k==='cert')return'results';if(k==='osrc'||k==='imp')return'jobs';return k}
+function setDate(x,b,u){var p=PD[nurl(u)],d=(p&&p.d)||(b&&b.pr?b.posted:'')||'';x.posted=d;x._nodate=d?0:1;x._eff=d?(Date.parse(d)||0):0;x._old=0}
+function lineObj(k,e,b,id){var t=typeOf(k,e.t),o=OBJ[id];
+  if(!o||o.b!==(b||null)||o.o.title!==e.t){var x,src={name:'Sarkari Result',url:e.u};
+    if(b){x=cp(b);x._s=null;x._live=0}else{x={dates:[],links:[],fee:[],extra:[],posts:[]}}
+    x.id=id;x.title=e.t;x._t=t;x.source=src;x.sources=[src].concat(((b&&b.sources)||[]).filter(function(s){return nurl(s.url)!==nurl(e.u)}));
+    if(!b){try{x=sane(x)}catch(err){}}
+    try{classify(x)}catch(err){x._c={};x._st=[]}
+    o=OBJ[id]={b:b||null,o:x}}
+  setDate(o.o,b,e.u);if(k==='osrc')o.o._c.outs=1;return o.o}
+function compose(){var bi=baseIndex();
+  SRK.forEach(function(k){var list=SRL.sec[k],base=BASE[k]||[];
+    if(!list||!list.length){DB[k]=base.slice().sort(nwest);return}
+    var used={},ids={},out=[];
+    list.forEach(function(e,i){var u=nurl(e.u),hit=bi[u],b=hit?(hit[typeOf(k)]||hit.any):null,id=(b?b.id:'sr-'+hsh(u));
+      if(ids[id])id+='~'+hsh(e.t);if(ids[id])return;ids[id]=1;
+      var x=lineObj(k,e,b,id);x.sr=i;out.push(x);used[u]=1;if(b)used['#'+b.id]=1});
+    base.forEach(function(b){if(ids[b.id]||used['#'+b.id]||(b.sources||[b.source]).some(function(s){return s&&used[nurl(s.url)]}))return;
+      var x=cp(b);delete x.sr;x._s=null;if(!x.pr&&/sarkariresult\.com/.test((x.source||{}).url||'')){x._nodate=1;x._eff=0}out.push(x)});
+    DB[k]=out.sort(nwest)});
+  composeTop(bi)}
+function composeTop(bi){var byU={};SRK.forEach(function(k){(DB[k]||[]).forEach(function(x){if(x.sr===undefined)return;var u=nurl(x.source.url);(byU[u]=byU[u]||[]).push({k:k,x:x})})});
+  TOPL=(SRL.top||[]).map(function(e){var u=nurl(e.u),m=/sarkariresult\.com\/(outsourcing|result|admitcard|latestjob|answerkey|syllabus|admission|certificate|important)\/?$/i.exec(e.u);
+    if(m)return{go:SRKEY[m[1].toLowerCase()]==='osrc'?'outsrc':SRKEY[m[1].toLowerCase()],title:e.t,id:'go-'+hsh(u)};
+    var T=e.t,k=/admit card|hall ticket|exam city|exam date/i.test(T)?'admit':/answer key/i.test(T)?'key':/syllabus/i.test(T)?'syllabus':/result|score ?card|marks|merit/i.test(T)?'results':/admission|cuet|jee|neet|counsel/i.test(T)?'admission':'jobs';
+    var c=byU[u]||[],h=c.filter(function(o){return o.k===k})[0]||c[0],hit=bi[u];if(h)k=h.k;
+    var x=lineObj(k,e,h?(hit&&(hit[typeOf(k)]||hit.any))||null:(hit&&hit.any)||null,'top-'+hsh(u+T));x.sr=0;x._k=k;
+    if(!SRS[k])x._k='jobs';return x})}
+
+/* ---------- live sync: at start, every 5 minutes, when the tab is opened again, and on Fetch All ---------- */
+function syncSR(force){
+  if(!window.__shX||!window.__shRaw||navigator.onLine===false)return Promise.resolve(0);
+  if(SRP0&&!force)return SRP0;
+  if(!force&&Date.now()-SRL.at<SRMS)return Promise.resolve(0);
+  var good=0;
+  function apply(){compose();srSave();sched()}
+  var home=pageGet(bust('https://www.sarkariresult.com/',force),force,okHtml).then(function(s){var h=parseHome(s);
+    if(!Object.keys(h.sec).length)throw 0;good++;if(h.top.length)SRL.top=h.top;SRL.home=h.sec;
+    Object.keys(h.sec).forEach(function(k){SRL.sec[k]=joinList(h.sec[k],SRL.sec[k])});apply()}).catch(function(){});
+  var run=home.then(function(){return Promise.all(Object.keys(SRS).map(function(k){var u='https://www.sarkariresult.com/'+SRS[k]+'/';
+      return pageGet(bust(u,force),force,okHtml).then(function(s){var l=parseList(s,u);if(l.length<5)return;good++;SRL.sec[k]=joinList(SRL.home&&SRL.home[k],l);apply()}).catch(function(){})}))})
+    .then(function(){SRP0=null;if(good){SRL.at=Date.now();LIVEOK=1;srSave();updTxt();loadDates(force)}return good},function(){SRP0=null;return good});
+  SRP0=run;return run}
+/* post / update date of every visible entry, as shown on Sarkari Result */
+function loadDates(force){
+  var api='https://www.sarkariresult.com/wp-json/wp/v2/posts?per_page=100&orderby=modified&_fields=link,modified_gmt';
+  return pageGet(bust(api,force),force,function(s){return/^\s*\[\s*\{/.test(s)&&/modified_gmt/.test(s)}).then(function(s){
+    JSON.parse(s).forEach(function(p){if(p.link&&p.modified_gmt)PD[nurl(p.link)]={d:p.modified_gmt+'Z',at:Date.now()}});pdSave();compose();sched()}).catch(function(){}).then(dateQueue)}
+function dateQueue(){
+  clearTimeout(DTMR);var want=[],seen={};
+  function add(x){if(!x||!x.source||!/sarkariresult\.com/.test(x.source.url))return;var u=nurl(x.source.url),p=PD[u];
+    if(seen[u]||DQ[u]||(p&&Date.now()-p.at<(p.d?72e5:36e5))||(!p&&!x._nodate))return;seen[u]=1;want.push(x)}
+  TOPL.forEach(add);
+  if(SRS[tab])(DB[tab]||[]).slice(0,30).forEach(add);else SRK.forEach(function(k){(DB[k]||[]).slice(0,10).forEach(add)});
+  want=want.slice(0,40);if(!want.length)return;
+  var i=0;function next(){var x=want[i++];if(!x)return Promise.resolve();var u=nurl(x.source.url);DQ[u]=1;
+    return pageGet(bust(x.source.url,false),false,okHtml).then(function(h){var ex=window.__shX.extract(h,x.source.url);PD[u]={d:ex.posted||'',at:Date.now()};
+      if(ex.links.length||ex.dates.length){var old=x.title,sr=x.sr;applyLive(x,ex);x.title=old;x.sr=sr;x._old=0}
+      if(ex.posted){x.posted=ex.posted;x._nodate=0;x._eff=Date.parse(ex.posted)||0}}).catch(function(){PD[u]={d:'',at:Date.now()}})
+      .then(function(){delete DQ[u];pdSave();sched();return next()})}
+  next();next()}
+function ttDraw(){var w=$('tt');if(!w)return;var a=TOPL.slice(9);
+  var when=SRL.at?'Sarkari Result se '+(ago(new Date(SRL.at).toISOString()))+' update hua':'Sarkari Result se data aa raha hai…';
+  w.innerHTML='<div class="tth"><b>'+I('trend')+'Top Trending</b><small>'+esc(when)+'</small></div>'+(a.length?'<div class="ttl">'+a.map(function(x){return'<button type="button" '+(x.go?'data-go="'+x.go+'"':'data-id="'+esc(x.id)+'"')+'>'+esc(x.title)+'</button>'}).join('')+'</div>':'')}
+function autoSync(){if(!document.hidden)syncSR()}
+setInterval(autoSync,3e4);document.addEventListener('visibilitychange',autoSync);window.addEventListener('online',autoSync);window.addEventListener('focus',autoSync);
+function applyFeed(t,j){var its=j.items||[];if(seen[t]&&seen[t]===j.updated&&DB[t].length&&DB[t].length)return true;DB[t]=its.filter(function(i){return i&&i.title}).map(function(i){i._t=t;var r;window.__shX.scrub(i);if(i.fee)i.fee=i.fee.filter(function(f){return!/\|/.test(f.value)});try{r=sane(i);var sum=(r.posts||[]).reduce(function(s,p){return s+(parseInt(String(p.total).replace(/,/g,''),10)||0)},0);if(sum&&(!r.vacancies||/^(19|20)\d\d$/.test(r.vacancies)))r.vacancies=String(sum)}catch(e){i.dates=i.dates||[];i.fee=i.fee||[];i.extra=i.extra||[];i.posts=i.posts||[];r=i}try{classify(r);r._eff=effTime(r)}catch(e2){r._c={};r._st=[];r._eff=new Date(r.posted).getTime()||0;r._old=0}return r});BASE[t]=fuzzy(dedupe(DB[t].filter(keep)));compose();seen[t]=j.updated;return true}
 function unboot(){var b=document.getElementById('boot');if(b)b.remove()}
 function dkey(x){var k=toks(String(x.title).replace(/for\s+[\d,]+\s+posts?/i,'')).filter(function(w,i,a){return a.indexOf(w)===i}).sort();return k.length>=3?k.join(' '):''}
 function rich(x){return fillScore(x)*100+(x.dates||[]).length+(x.links||[]).length+(x.posts||[]).length}
@@ -1550,10 +1654,10 @@ function fuzzy(a){var seen=[],out=[];a.forEach(function(x){var k=core(x),n=k.fil
   if(!hit){seen.push({k:k,n:n,i:out.length});out.push(x)}else if(rich(x)>rich(out[hit.i]))out[hit.i]=x});return out}
 function load(t){return fetch('data/'+FILE[t]+'.json').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){return applyFeed(t,j)}).catch(function(){return false})}
 /* instant first paint: show the copy saved in this browser while the new data downloads */
-function warm(){if(!window.__shIdbGet)return Promise.resolve();return Promise.all(Object.keys(FILE).map(function(t){return window.__shIdbGet('feed:'+FILE[t]).then(function(c){if(c&&c.items&&c.items.length&&!DB[t].length){applyFeed(t,c);return 1}return 0}).catch(function(){return 0})})).then(function(r){if(r.some(Boolean)){LOADED=true;var u=Object.keys(seen).map(function(k){return seen[k]}).filter(Boolean).sort().pop();UPD=UPD||u||'';draw();updTxt();unboot()}})}
+function warm(){if(!window.__shIdbGet)return Promise.resolve();return Promise.all(Object.keys(FILE).map(function(t){return window.__shIdbGet('feed:'+FILE[t]).then(function(c){if(c&&c.items&&c.items.length&&!BASE[t]){applyFeed(t,c);return 1}return 0}).catch(function(){return 0})})).then(function(r){if(r.some(Boolean)){LOADED=true;var u=Object.keys(seen).map(function(k){return seen[k]}).filter(Boolean).sort().pop();UPD=UPD||u||'';draw();updTxt();unboot()}})}
 var UPD='',FULL=false,BUSY=false;
 function pg(){return FULL?1e9:PAGE}
-function updTxt(){var el=$('upd');if(!el)return;var S0=window.__shSrc||{},ks=Object.keys(S0),live=!ks.length||ks.some(function(k){return S0[k]==='live'});var ck=META&&META.checked?META.checked:UPD;var late=!!(META&&META.checked&&Date.now()-new Date(META.checked)>4*36e5);el.classList.toggle('warn',late);el.textContent=ck?(live?(late?'DELAYED':'LIVE')+' \u00b7 '+(META&&META.checked?'Checked ':'Updated ')+ago(ck)+' \u00b7 auto-updates every 15 min':'SAVED DATA \u00b7 Updated '+ago(UPD||ck)+' \u00b7 reconnect to refresh'):'No data yet'}
+function updTxt(){ttDraw();var el=$('upd');if(!el)return;var live=SRL.at&&Date.now()-SRL.at<36e5,ck=SRL.at?new Date(SRL.at).toISOString():(META&&META.checked)||UPD;el.classList.toggle('warn',!live);el.textContent=ck?(live?'LIVE \u00b7 Checked ':'SAVED DATA \u00b7 Updated ')+ago(ck)+' \u00b7 auto-updates every 5 min':'No data yet'}
 
 /* ---------- My Alerts (keywords), new-update announcements ---------- */
 var AL={kw:[],only:0},LASTV=0,ANNOUNCED=false;
@@ -1639,13 +1743,16 @@ function fetchAll(){
   if(navigator.onLine===false){toast('You are offline \u2013 showing saved data.');return}
   BUSY=true;var b=$('fa');b.classList.add('spin');b.disabled=true;
   var before={};Object.keys(DB).forEach(function(k){DB[k].forEach(function(x){before[k+'|'+x.id]=1})});
-  window.__shSrc={};window.__shForce=true;toast('Fetching all latest jobs, admit cards & results\u2026',20000);
-  loadAll().then(function(){window.__shForce=false;
+  window.__shSrc={};window.__shForce=true;toast('Sarkari Result se latest data aa raha hai\u2026',60000);
+  LIVE={};PD={};try{localStorage.removeItem('sh_live')}catch(e){}everything().concat(TOPL).forEach(function(x){x._live=0});
+  var srN=0,srP=syncSR(true).then(function(n){srN=n;if(n){FULL=true;shown=pg();draw();toast('\u2713 Sarkari Result ka latest data aa gaya',4000)}var m=/^#post-(.+)/.exec(location.hash);if(m){var x=everything().concat(TOPL).filter(function(i){return i.id===decodeURIComponent(m[1])})[0];if(x)liveFill(x)}});
+  Promise.all([loadAll().catch(function(){}),srP.catch(function(){})]).then(function(){window.__shForce=false;
     var S0=window.__shSrc||{},live=Object.keys(S0).filter(function(k){return S0[k]==='live'}).length,tot=everything().length;
     FULL=true;shown=pg();draw();
     var nw=0;Object.keys(DB).forEach(function(k){DB[k].forEach(function(x){if(!before[k+'|'+x.id])nw++})});
-    if(!live)toast(tot?'Could not reach the server \u2013 showing saved data ('+tot+' updates).':'No data available right now. Please try again in a moment.',5500);
-    else toast('\u2713 All fetched \u00b7 '+Object.keys(FILE).map(function(k){return TN[k]+' '+DB[k].length}).join(' \u00b7 ')+(nw?' \u00b7 '+nw+' new':' \u00b7 no new updates'),6500)
+    if(srN)toast('\u2713 Live update ho gaya \u00b7 '+Object.keys(SRS).map(function(k){return TN[k]+' '+DB[k].length}).join(' \u00b7 '),6500);
+    else if(!live)toast(tot?'Could not reach the server \u2013 showing saved data ('+tot+' updates).':'No data available right now. Please try again in a moment.',5500);
+    else toast('Sarkari Result se abhi connect nahi hua, saved data: '+Object.keys(FILE).map(function(k){return TN[k]+' '+DB[k].length}).join(' \u00b7 ')+(nw?' \u00b7 '+nw+' new':' \u00b7 no new updates'),6500)
   }).catch(function(){window.__shForce=false;toast('Fetch failed. Please try again.',4000)}).then(function(){BUSY=false;b.classList.remove('spin');b.disabled=false})}
 function everything(){var a=[];Object.keys(DB).forEach(function(t){a=a.concat(DB[t])});return a}
 function effOf(x){return x._eff!=null?x._eff:(new Date(x.posted).getTime()||0)}
@@ -1657,18 +1764,23 @@ function toks(t){var c=TK.get(t);if(!c){c=toksRaw(t);TK.set(t,c)}return c}
 function toksRaw(t){return String(t).toLowerCase().replace(/last date.*$/,'').split(/[^a-z0-9]+/).filter(function(w){return w&&!/^(online|form|recruitment|result|results|apply|for|post|posts|out|the|of|and|notification|otr|registration|download|exam|\d{3}|\d{5,})$/.test(w)})}
 function resultOut(x){if(RKEY.s!==DB.results){RKEY.s=DB.results;RKEY.v=(DB.results||[]).map(function(r){return toks(r.title)})}var k=toks(x.title);return k.length>=3&&RKEY.v.some(function(r){return k.every(function(w){return r.indexOf(w)>-1})})}
 function isLatest(x){if(DEAD[x.id]&&Date.now()-DEAD[x.id]<864e5&&!hasData(x))return false;
-if(x.sr!==undefined)return true;if(SR[x._t]&&SR[x._t].length){var yy=years(x.title);if(yy.length&&Math.max.apply(null,yy)<new Date().getFullYear()&&!(dmax(x)>=Date.now()-864e5))return false}if(x._old)return false;if(x._t==='yojana')return true;if(x._t==='jobs'||x._t==='admission'){var l=left(x);if(l!==null)return l>=0;if(resultOut(x))return false}return Date.now()-effOf(x)<60*864e5}
-function notOut(x){return!(x._c&&x._c.outs)}
+if(x.sr!==undefined)return true;if(SRL.sec[x._t]&&SRL.sec[x._t].length){var yy=years(x.title);if(yy.length&&Math.max.apply(null,yy)<new Date().getFullYear()&&!(dmax(x)>=Date.now()-864e5))return false}if(x._old)return false;if(x._t==='yojana')return true;if(x._t==='jobs'||x._t==='admission'){var l=left(x);if(l!==null)return l>=0;if(resultOut(x))return false}return Date.now()-effOf(x)<60*864e5}
+function notOut(x){return x.sr!==undefined||!(x._c&&x._c.outs)}
 function cur(){var a=curAll();if(tab==='saved')return a;a=a.filter(isLatest);return tab==='jobs'?a.filter(notOut):a}
 function curAll(){var a0=curRaw();return tab==='all'?fuzzyForms(a0):a0}
-function fuzzyForms(a){var f=a.filter(function(x){return x._t==='jobs'||x._t==='admission'}),k=fuzzy(f);if(k.length===f.length)return a;return a.filter(function(x){return f.indexOf(x)<0||k.indexOf(x)>-1})}
-function curRaw(){if(tab==='iti'||tab==='outsrc'){var K=tab==='iti'?'iti':'outs';return everything().filter(function(x){return x._c&&x._c[K]}).sort(nwest)}if(tab==='saved')return everything().filter(function(x){return saved[x.id]}).sort(nwest);if(tab==='all')return everything().sort(nwest);return(DB[tab]||[]).slice().sort(nwest)}
+function fuzzyForms(a){var f=a.filter(function(x){return x.sr===undefined&&(x._t==='jobs'||x._t==='admission')}),k=fuzzy(f);if(k.length===f.length)return a;return a.filter(function(x){return f.indexOf(x)<0||k.indexOf(x)>-1})}
+function uniqU(a){var s={};return a.filter(function(x){var k=nurl(x.source&&x.source.url)||x.id;if(k==='')k=x.id;k+='|'+x.title.toLowerCase();if(s[k])return false;s[k]=1;return true})}
+function curRaw(){if(tab==='outsrc'){var o=(DB.osrc||[]).slice().sort(nwest),su={};o.forEach(function(x){su[x.id]=1});return uniqU(o.concat(everything().filter(function(x){return x._c&&x._c.outs&&!su[x.id]}).sort(nwest)))}if(tab==='iti'){var K=tab==='iti'?'iti':'outs';return everything().filter(function(x){return x._c&&x._c[K]}).sort(nwest)}if(tab==='saved')return everything().filter(function(x){return saved[x.id]}).sort(nwest);if(tab==='all')return uniqU(everything().sort(nwest));return(DB[tab]||[]).slice().sort(nwest)}
 function card(x){var fresh=!x._old&&Date.now()-effOf(x)<48*36e5,l=left(x);
   return'<div class="it" data-id="'+esc(x.id)+'"><button class="bk'+(saved[x.id]?' on':'')+'" data-bk="'+esc(x.id)+'" aria-label="Save">'+I('star',saved[x.id]?'f':'')+'</button><div class="t">'+esc(x.title)+'</div><div class="pills">'+(fresh?'<span class="pl n">NEW</span>':'')+(x._old?'<span class="pl old">Old \u00b7 '+x._old+'</span>':'')+(TOP[x.id]?'<span class="pl hot">'+I('trend')+'Trending</span>':'')+(l!==null&&l>=0&&l<=7?'<span class="pl d">'+I('hour')+(l?l+' days left':'Last date today')+'</span>':'')+(l!==null&&l<0&&(x._t==='jobs'||x._t==='admission')?'<span class="pl cl">'+I('hour')+'Closed</span>':'')+(!DB[tab]?'<span class="pl">'+TN[x._t]+'</span>':'')+(x.vacancies?'<span class="pl">'+I('users')+esc(x.vacancies)+'</span>':'')+(AL.kw.length&&alMatch(x)?'<span class="pl al">'+I('bell')+'Alert</span>':'')+(x._nodate?'':'<span class="pl g">'+I('clock')+dt(x.posted)+' · '+ago(x.posted)+'</span>')+(function(){var v=std(x).o.last;return v?'<span class="pl g">'+I('cal')+'Last Date: '+esc(v)+'</span>':''})()+'</div></div>'}
 function stDraw(){$('stb').innerHTML=I('pin')+'<span>'+(sidx<0?'All States':STS[sidx][0])+'</span>';$('stp').innerHTML='<button class="chip'+(sidx<0?' on':'')+'" data-s="-1">All States</button>'+STS.map(function(a,i){return'<button class="chip'+(i===sidx?' on':'')+'" data-s="'+i+'">'+a[0]+'</button>'}).join('')}
-function wDraw(){var A=DB.admit,F=function(a,k){return best(a,k||'x')},W=[['All Form','#f26b2b',F(DB.jobs.filter(notOut),'jobs'),'jobs'],['All Admit Card','#6b4333',F(A.filter(function(x){return!CITY.test(x.title)})),'admit'],['All Result','#d9770b',F(DB.results),'results'],['All Answer Key','#c8431f',F(DB.key),'key'],['All Exam City','#e5554a',F(A.filter(function(x){return CITY.test(x.title)})),'admit'],['All Admission','#be185d',F(DB.admission,'admission'),'admission'],['All Syllabus','#0f766e',F(DB.syllabus),'syllabus'],['Sarkari Yojana','#7c3aed',F(DB.yojana),'yojana'],['All Trending','#3a241a',trending(1)[0],'all']];
+var TBTN={jobs:['All Form','jobs'],admit:['All Admit Card','admit'],results:['All Result','results'],key:['All Answer Key','key'],admission:['All Admission','admission'],syllabus:['All Syllabus','syllabus']};
+function wDraw(){ttDraw();var COL=['#f26b2b','#6b4333','#d9770b','#c8431f','#e5554a','#be185d','#0f766e','#7c3aed','#3a241a'];
+  if(TOPL.length>=3){$('wg').innerHTML=TOPL.slice(0,9).map(function(x,i){var b=x.go?['All Outsourcing',x.go]:/exam city/i.test(x.title)?['All Exam City','admit']:TBTN[x._k]||TBTN.jobs;
+    return'<div class="tile" style="background:'+COL[i]+'" '+(x.go?'data-go="'+x.go+'"':'data-id="'+esc(x.id)+'"')+' role="button" tabindex="0"><span class="tt">'+esc(x.title)+'</span><button class="all" data-go="'+b[1]+'">'+b[0]+'</button></div>'}).join('');return}
+  var A=DB.admit,F=function(a,k){return best(a,k||'x')},W=[['All Form','#f26b2b',F(DB.jobs.filter(notOut),'jobs'),'jobs'],['All Admit Card','#6b4333',F(A.filter(function(x){return!CITY.test(x.title)})),'admit'],['All Result','#d9770b',F(DB.results),'results'],['All Answer Key','#c8431f',F(DB.key),'key'],['All Exam City','#e5554a',F(A.filter(function(x){return CITY.test(x.title)})),'admit'],['All Admission','#be185d',F(DB.admission,'admission'),'admission'],['All Syllabus','#0f766e',F(DB.syllabus),'syllabus'],['Sarkari Yojana','#7c3aed',F(DB.yojana),'yojana'],['All Trending','#3a241a',trending(1)[0],'all']];
   $('wg').innerHTML=W.map(function(w){var x=w[2];return'<div class="tile" style="background:'+w[1]+'"'+(x?' data-id="'+esc(x.id)+'" role="button" tabindex="0"':'')+'><span class="tt">'+(x?esc(x.title):'Coming soon')+'</span><button class="all" data-go="'+w[3]+'">'+w[0]+'</button></div>'}).join('')}
-var PG={install:['Install App','<p>Install Sarkari Hub like an app – it opens straight from your home screen and loads faster.</p><p><b>Google Chrome (Android / laptop):</b> tap the Install icon in the address bar, or open the ⋮ menu and choose <b>Install app</b> / <b>Add to Home screen</b>.</p><p><b>iPhone (Safari):</b> tap the Share button, then choose <b>Add to Home Screen</b>.</p>'],about:['About Us','<p>Sarkari Hub is an information portal where you can find the latest government job forms, admit cards, exam city slips, results, answer keys, admissions and syllabus in one place.</p><p>Our data is collected automatically from trusted government-job sources every 15 minutes, and official links are marked separately for every item.</p>'],disclaimer:['Disclaimer','<p>Sarkari Hub is not affiliated with any government department, board or commission. The information provided here is for reference only.</p><p>Before applying, paying any fee or preparing for an exam, please confirm the dates, fee, eligibility and other conditions from the official website and official notification. Sarkari Hub is not responsible for any error or change.</p>'],privacy:['Privacy Policy','<p>Sarkari Hub does not ask for any personal information such as your name, phone number or email.</p><p>Your saved items and theme are stored only in your own browser (localStorage) and are never sent to our server. Links on items lead to third-party official websites, which have their own privacy policies.</p>']};
+var PG={install:['Install App','<p>Install Sarkari Hub like an app – it opens straight from your home screen and loads faster.</p><p><b>Google Chrome (Android / laptop):</b> tap the Install icon in the address bar, or open the ⋮ menu and choose <b>Install app</b> / <b>Add to Home screen</b>.</p><p><b>iPhone (Safari):</b> tap the Share button, then choose <b>Add to Home Screen</b>.</p>'],about:['About Us','<p>Sarkari Hub is an information portal where you can find the latest government job forms, admit cards, exam city slips, results, answer keys, admissions and syllabus in one place.</p><p>Our data is collected automatically from trusted government-job sources every 5 minutes, and official links are marked separately for every item.</p>'],disclaimer:['Disclaimer','<p>Sarkari Hub is not affiliated with any government department, board or commission. The information provided here is for reference only.</p><p>Before applying, paying any fee or preparing for an exam, please confirm the dates, fee, eligibility and other conditions from the official website and official notification. Sarkari Hub is not responsible for any error or change.</p>'],privacy:['Privacy Policy','<p>Sarkari Hub does not ask for any personal information such as your name, phone number or email.</p><p>Your saved items and theme are stored only in your own browser (localStorage) and are never sent to our server. Links on items lead to third-party official websites, which have their own privacy policies.</p>']};
 function page(n){if(n==='install'&&DP){instApp();return}var p=PG[n];if(!p)return;$('sh').innerHTML='<button class="x" id="cl" aria-label="Close">'+I('x')+'</button><div class="pg"><h2>'+p[0]+'</h2>'+p[1]+'</div>';$('ov').classList.remove('full');$('ov').classList.add('on');document.body.classList.add('lock');$('cl').onclick=close}
 var DP=null;
 function instApp(){if(!DP)return;DP.prompt();DP.userChoice.then(function(){DP=null;$('inst').hidden=true})}
@@ -1681,7 +1793,7 @@ if(!navigator.onLine)$('net').hidden=false;
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.tile[role=button]')){e.preventDefault();e.target.click()}});
 function setm(q,a,v){var e=document.querySelector(q);if(e)e.setAttribute(a,v)}
-function seo(){var y=new Date().getFullYear(),T={all:'Latest Government Jobs, Admit Card, Result & Answer Key '+y,jobs:'Latest Government Job Forms '+y+' – Online Apply',admit:'Admit Card & Exam City Slip '+y,results:'Government Result '+y+' – Latest Result & Cut Off',key:'Answer Key '+y+' – Latest Official Answer Key',admission:'Admission Form '+y+' – Entrance & Counselling',syllabus:'Exam Syllabus & Pattern '+y,yojana:'Sarkari Yojana '+y+' \u2013 New Government Schemes, Eligibility & How to Apply',iti:'Government Jobs for 10th / ITI Pass '+y,outsrc:'Outsourcing & Contract Jobs '+y,docs:'Government Documents & Certificates – Official Portals',saved:'Saved Updates',exams:'All Exam Official Websites – CTET, UPTET, SSC, UPSC'}[tab],ok=location.protocol.indexOf('http')===0,base=ok?location.origin+location.pathname:'',u=base+(tab==='all'?'':'#'+tab),d='Sarkari Hub: '+T+' – direct official links, last date, fee, age limit and vacancies. Updated every 15 minutes.';
+function seo(){var y=new Date().getFullYear(),T={all:'Latest Government Jobs, Admit Card, Result & Answer Key '+y,jobs:'Latest Government Job Forms '+y+' – Online Apply',admit:'Admit Card & Exam City Slip '+y,results:'Government Result '+y+' – Latest Result & Cut Off',key:'Answer Key '+y+' – Latest Official Answer Key',admission:'Admission Form '+y+' – Entrance & Counselling',syllabus:'Exam Syllabus & Pattern '+y,yojana:'Sarkari Yojana '+y+' \u2013 New Government Schemes, Eligibility & How to Apply',iti:'Government Jobs for 10th / ITI Pass '+y,outsrc:'Outsourcing & Contract Jobs '+y,docs:'Government Documents & Certificates – Official Portals',saved:'Saved Updates',exams:'All Exam Official Websites – CTET, UPTET, SSC, UPSC'}[tab],ok=location.protocol.indexOf('http')===0,base=ok?location.origin+location.pathname:'',u=base+(tab==='all'?'':'#'+tab),d='Sarkari Hub: '+T+' – direct official links, last date, fee, age limit and vacancies. Updated every 5 minutes.';
   document.title=T+' | Sarkari Hub';setm('meta[name=description]','content',d);setm('meta[property="og:title"]','content',T+' | Sarkari Hub');setm('meta[property="og:description"]','content',d);setm('meta[name="twitter:title"]','content',T+' | Sarkari Hub');setm('meta[name="twitter:description"]','content',d);
   if(ok){setm('#cn','href',u);setm('meta[property="og:url"]','content',u)}
   var L=(cur()||[]).slice(0,10).map(function(x,i){return{'@type':'ListItem',position:i+1,name:x.title,url:u}}),g=[{'@type':'WebSite',name:'Sarkari Hub',inLanguage:'en-IN'},{'@type':'Organization',name:'Sarkari Hub',email:'pdflytools@gmail.com',address:{'@type':'PostalAddress',addressLocality:'Azamgarh',addressRegion:'Uttar Pradesh',addressCountry:'IN'},sameAs:['https://pdflytools.github.io/Home/']}];
@@ -1707,16 +1819,16 @@ function draw(){
   var sn=Object.keys(saved).length;$('sv').className='btn'+(tab==='saved'?' p':'');$('sv').innerHTML=I('star',sn?'f':'')+'<span>Saved'+(sn?' ('+sn+')':'')+'</span>';wDraw();seo();stDraw();if(PEND&&everything().length){var pid=PEND;PEND=null;open(decodeURIComponent(pid))}
   if(ex){exDraw();return}
   $('chips').innerHTML='<button class="chip al'+(AL.only&&AL.kw.length?' on':'')+'" data-al="1">'+I('bell')+'My Alerts'+(AL.kw.length?' <b>'+AL.kw.length+'</b>':'')+'</button>'+cats().map(function(c,i){return'<button class="chip'+(i===cat?' on':'')+'" data-c="'+i+'">'+(c[1]==='soon'?I('hour'):'')+c[0]+'</button>'}).join('');
-  var q=$('q').value.trim().toLowerCase(),f=cats()[cat][1];TOP={};trending(8).forEach(function(x){TOP[x.id]=1});
+  var q=$('q').value.trim().toLowerCase(),f=cats()[cat][1];TOP={};if(TOPL.length){var tu={};TOPL.forEach(function(x){if(x.source)tu[nurl(x.source.url)]=1});everything().forEach(function(x){if(x.source&&tu[nurl(x.source.url)])TOP[x.id]=1})}else trending(8).forEach(function(x){TOP[x.id]=1});
   var L=(q?(tab==='jobs'?curAll().filter(notOut):curAll()):cur()).filter(function(x){var l=left(x);return(sidx<0||(x._st&&x._st.indexOf(sidx)>=0))&&(!f||(f==='soon'?(l!==null&&l>=0&&l<=7&&!x._old):inCat(x,f)))&&(!q||x.title.toLowerCase().indexOf(q)>-1)});
   if(AL.only&&AL.kw.length)L=L.filter(alMatch);
-  if(f==='soon')L.sort(function(a,b){return left(a)-left(b)});var so=$('so').value,vn=function(x){return parseInt(String(x.vacancies||'').replace(/\D/g,''),10)||0};if(so==='last')L.sort(function(a,b){var p=left(a),q=left(b);return(p===null||p<0?9e9:p)-(q===null||q<0?9e9:q)});else if(so==='vac')L.sort(function(a,b){return vn(b)-vn(a)});else if(so==='az')L.sort(function(a,b){return a.title.localeCompare(b.title)});else L.sort(nwest);
+  if(f==='soon')L.sort(function(a,b){return left(a)-left(b)});var so=$('so').value,vn=function(x){return parseInt(String(x.vacancies||'').replace(/\D/g,''),10)||0};if(so==='last')L.sort(function(a,b){var p=left(a),q=left(b);return(p===null||p<0?9e9:p)-(q===null||q<0?9e9:q)});else if(so==='vac')L.sort(function(a,b){return vn(b)-vn(a)});else if(so==='az')L.sort(function(a,b){return a.title.localeCompare(b.title)});else if(tab!=='outsrc')L.sort(nwest);
   var A0=cur(),nw0=A0.filter(function(x){return!x._old&&Date.now()-effOf(x)<48*36e5}).length,cl7=A0.filter(function(x){var l=left(x);return l!==null&&l>=0&&l<=7}).length;$('ss').innerHTML='<div class="sst"><b>'+A0.length+'</b><small>Total updates</small></div><div class="sst"><b>'+nw0+'</b><small>New in 48 hrs</small></div><button class="sst" data-cat="1" type="button"><b>'+cl7+'</b><small>Closing in 7 days</small></button>';$('st').textContent=L.length+' found · '+({last:'closest last date first',vac:'most vacancies first',az:'A to Z'}[$('so').value]||'newest first');
   var HM=tab==='all'&&!q&&!f&&sidx<0&&!AL.only&&L.length;$('list').innerHTML=HM?homeBoxes():L.length?L.slice(0,shown).map(card).join(''):'<div class="empty" style="grid-column:1/-1">'+(tab==='saved'?'Nothing saved yet. Tap the star on any item to save it.':(LOADED?'There is no data in this section yet.':'Loading the latest updates\u2026'))+'</div>';
   $('more').style.display=!HM&&L.length>shown?'flex':'none'}
-function homeBoxes(){return'<div class="hmg">'+[['results','Result'],['admit','Admit Card'],['jobs','Latest Jobs'],['key','Answer Key'],['syllabus','Syllabus'],['admission','Admission']].map(function(b){
-  var a=(DB[b[0]]||[]).filter(isLatest);if(b[0]==='jobs')a=a.filter(notOut);a=a.slice().sort(nwest).slice(0,20);if(!a.length)return'';
-  return'<section class="hmb"><h3>'+b[1]+'</h3><ul>'+a.map(function(x){var l=(x._t==='jobs'||x._t==='admission')?left(x):null;return'<li><button type="button" class="hl" data-id="'+esc(x.id)+'">'+esc(x.title)+(l!==null&&l>=0&&l<=7?' <em>'+(l===0?'आज आखिरी दिन':l+' दिन बाकी')+'</em>':'')+'</button></li>'}).join('')+'</ul><button type="button" data-more="'+b[0]+'">View More</button></section>'}).join('')+'</div>'}
+function homeBoxes(){return'<div class="hmg">'+[['results','Result'],['admit','Admit Card'],['jobs','Latest Job'],['key','Answer Key'],['syllabus','Syllabus'],['admission','Admission'],['cert','Certificate'],['osrc','Outsourcing / Offline Jobs'],['imp','Important']].map(function(b){
+  var a=(DB[b[0]]||[]).filter(isLatest);if(b[0]==='jobs')a=a.filter(notOut);var h=SRL.home&&SRL.home[b[0]];a=a.slice().sort(nwest).slice(0,Math.max(20,h?h.length:0));if(!a.length)return'';
+  return'<section class="hmb"><h3>'+b[1]+'</h3><ul>'+a.map(function(x){var l=(x._t==='jobs'||x._t==='admission')?left(x):null;return'<li><button type="button" class="hl" data-id="'+esc(x.id)+'">'+esc(x.title)+(l!==null&&l>=0&&l<=7?' <em>'+(l===0?'आज आखिरी दिन':l+' दिन बाकी')+'</em>':'')+(x._nodate||!x.posted?'':'<small class="hd8">'+dt(x.posted)+'</small>')+'</button></li>'}).join('')+'</ul><button type="button" data-more="'+(b[0]==='osrc'?'outsrc':b[0])+'">View More</button></section>'}).join('')+'</div>'}
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-more]');if(!a)return;{var t=document.querySelector('.tab[data-t="'+a.dataset.more+'"]');if(t){t.click();window.scrollTo(0,0)}}});
 function state(v){var d=pd(v);return d?(d<today()?'past':d.getTime()===today()?'now':'next'):''}
 function dateCard(x){var s=std(x),core=CORE[x._t]||['start','last','exam','result'],h='';
@@ -1801,22 +1913,23 @@ var GUIDE={
 var BT={apply:'Apply Online',pay:'Pay Fee',login:'Login',status:'Check Status',correction:'Edit Form',city:'Check Exam City',admit:'Download Admit Card',key:'Download Answer Key',result:'Check Result',cutoff:'View Cutoff',notice:'Open Notification',syllabus:'View Syllabus',site:'Visit Website'};
 var TG={apply:'Apply',pay:'Fee Payment',login:'Login',status:'App. Status',correction:'Correction',city:'Exam City',admit:'Admit Card',key:'Answer Key',result:'Result',cutoff:'Cutoff',notice:'Notification',syllabus:'Syllabus',site:'Website'};
 var LIVE={},LIVEBUSY={},LIVEFAIL={};
+var PUBLIC=[function(u){return'https://api.allorigins.win/raw?url='+encodeURIComponent(u)},function(u){return'https://corsproxy.io/?'+encodeURIComponent(u)},function(u){return'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)}];
 var PROXY=[function(u){return'https://api.allorigins.win/raw?url='+encodeURIComponent(u)},function(u){return'https://corsproxy.io/?'+encodeURIComponent(u)},function(u){return'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)}];
 /* Optional but recommended: put your own Cloudflare Worker URL here (see cloudflare-worker.js), e.g. 'https://name.workers.dev/?url=' */
 var LIVE_PROXY='https://sarkari-proxy.gunwantrao2000.workers.dev/?url=';
-PROXY=[function(u){return LIVE_PROXY+encodeURIComponent(u)}];
+PROXY=[function(u){return LIVE_PROXY+encodeURIComponent(u)}].concat(PUBLIC);
 function fillScore(x){var s0=std(x);return((Object.keys(s0.o).length>=2||x.dates.length>=2)?1:0)+((x.links&&x.links.length)?1:0)+((x.vacancies||(x.posts&&x.posts.length))?1:0)+((x.age||x.amin||x.amax)?1:0)+((x.fee&&x.fee.length)?1:0)+((x.qualification||(x.eligList&&x.eligList.length))?1:0)}
-function needLive(x){return!!(window.__shX&&srcU(x)&&!x._live)}
+function needLive(x){return!!(window.__shX&&srcU(x)&&(!x._live||Date.now()-x._live>SRMS))}
 /* all proxies race together: the first good answer wins, so one slow or blocked proxy causes no delay */
 function proxyGet(u){return race(u,PROXY)}
-function race(u,list){return Promise.any(list.map(function(f){var p=f(u),c=window.AbortController?new AbortController():null,t=setTimeout(function(){if(c)c.abort()},12000),o={cache:'no-store',signal:c?c.signal:undefined};
+function race(u,list){var tu=/sarkariresult\.com/.test(u)?bust(u,false):u;return Promise.any(list.map(function(f){var p=f(tu),c=window.AbortController?new AbortController():null,t=setTimeout(function(){if(c)c.abort()},12000),o={cache:'no-store',signal:c?c.signal:undefined};
   if(p.indexOf('https://r.jina.ai/')===0)o.headers={'x-return-format':'html'};
   return window.__shRaw(p,o).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(h){clearTimeout(t);var ex=window.__shX.extract(h,u);if(!(ex.dates.length||ex.links.length||ex.posts.length||ex.eligList.length))throw 0;return ex})}))}
 function applyLive(x,ex){window.__shX.scrub(ex);
   ['dates','fee'].forEach(function(k){if(ex[k]&&ex[k].length)x[k]=ex[k]});
   ['vacancies','salary','age','qualification','selection','short','paymode','relax','ageNote','amin','amax'].forEach(function(k){if(ex[k])x[k]=ex[k]});
   ['eligList','pattern','benefits','docs','howto','instr','extra','tables','more','faq','posts','links'].forEach(function(k){if(ex[k]&&ex[k].length)x[k]=ex[k]});
-  if(ex.catvac)x.catvac=ex.catvac;x._s=null;sane(x);try{classify(x);x._eff=effTime(x)}catch(e){}x._live=1}
+  if(ex.catvac)x.catvac=ex.catvac;x._s=null;var keepT=x.title,o=x._c&&x._c.outs;sane(x);x.title=keepT;try{classify(x);x._eff=effTime(x)}catch(e){}if(o&&x._c)x._c.outs=1;if(ex.posted){x.posted=ex.posted;x.pr=1;x._nodate=0;x._eff=Date.parse(ex.posted)||x._eff}if(x.sr!==undefined)x._old=0;x._live=Date.now()}
 function lcGet(){try{return JSON.parse(localStorage.getItem('sh_live'))||{}}catch(e){return{}}}
 function lcPut(id,ex){try{var c=lcGet();c[id]={t:Date.now(),ex:ex};var k=Object.keys(c).sort(function(a,b){return c[b].t-c[a].t});k.slice(60).forEach(function(i){delete c[i]});localStorage.setItem('sh_live',JSON.stringify(c))}catch(e){}}
 function redraw(x){if($('ov').classList.contains('on')&&location.hash==='#post-'+x.id){var st=$('sh').scrollTop;render(x);$('sh').scrollTop=st}}
@@ -1835,7 +1948,7 @@ function generic(u){return window.__shRaw(PROXY[0](u),{cache:'no-store'}).then(f
     if(/^https?:/.test(url)&&n.length>3&&n.length<120)links.push({url:url,label:n,name:n})});
   if(lines.length<4)throw 0;return{dates:[],fee:[],posts:[],eligList:[],extra:[],links:links.slice(0,30),more:[{t:'Details from Source',l:lines.slice(0,120)}]}})}
 function liveFill(x){
-  if(LIVEBUSY[x.id]){if(location.hash==='#post-'+x.id)chip(1);return}if(!needLive(x))return;LIVEBUSY[x.id]=1;var thin=fillScore(x)<4;var c=lcGet()[x.id];if(c&&Date.now()-c.t<3*36e5){LIVE[x.id]=c.ex;applyLive(x,c.ex);redraw(x);delete LIVEBUSY[x.id];return}
+  if(LIVEBUSY[x.id]){if(location.hash==='#post-'+x.id)chip(1);return}if(!needLive(x))return;LIVEBUSY[x.id]=1;var thin=fillScore(x)<4;var c=lcGet()[x.id];if(c){LIVE[x.id]=c.ex;applyLive(x,c.ex);redraw(x);if(Date.now()-c.t<SRMS){x._live=c.t;delete LIVEBUSY[x.id];return}}
   /* trusted order: Sarkari Result, then Rojgar Result, then others */
   var rank=function(s){return/^sarkari result$/i.test(s.name)?0:/^rojgar result$/i.test(s.name)?1:2};
   var urls=(x.sources||[]).slice().sort(function(p,q){return rank(p)-rank(q)}).map(function(s){return s.url}).filter(function(u){return/^https?:/.test(u)});
@@ -1847,7 +1960,7 @@ function liveFill(x){
     LIVEOK=1;lcPut(x.id,ex);redraw(x)})
   .catch(function(){markDead(x);if(cur1&&!hasData(x))toast('Details load nahi ho payi. Source link se dekhein.',4000)}).then(function(){delete LIVEBUSY[x.id];chip(0)})}
 function open(id){
-  var x=everything().filter(function(i){return i.id===id})[0];if(!x){if(LOADED)toast('This update is no longer in the list. Use search to find it again.',4500);return}
+  var x=everything().concat(TOPL).filter(function(i){return i.id===id})[0];if(!x){if(LOADED)toast('This update is no longer in the list. Use search to find it again.',4500);return}
   if(LIVE[id]&&!x._live){try{applyLive(x,LIVE[id])}catch(e0){}}
   try{render(x);liveFill(x)}catch(err){
     try{console.error(err)}catch(e2){}
@@ -2004,7 +2117,7 @@ var qs=/[?&]q=([^&#]*)/.exec(location.search);if(qs){try{$('q').value=decodeURIC
 var th0='light';try{th0=localStorage.getItem('sh_th2')||'light'}catch(e){}theme(th0);
 document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)tick()});
-$('yr').textContent=Math.max(2027,new Date().getFullYear());$('fa').onclick=fetchAll;$('toast').onclick=function(){var c=toast.cb;toast.cb=null;this.hidden=true;if(c)c()};fabInit();scAll();try{new MutationObserver(scSoon).observe(document.body,{childList:true,subtree:true})}catch(e){}window.addEventListener('resize',scSoon);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(scSoon);window.addEventListener('pagehide',saveVisit);document.addEventListener('visibilitychange',function(){if(document.hidden)saveVisit()});setInterval(tick,3*6e4);setInterval(updTxt,6e4);tgBanner();draw();srcDraw();warm();loadAll();
+$('yr').textContent=Math.max(2027,new Date().getFullYear());$('fa').onclick=fetchAll;$('toast').onclick=function(){var c=toast.cb;toast.cb=null;this.hidden=true;if(c)c()};fabInit();scAll();try{new MutationObserver(scSoon).observe(document.body,{childList:true,subtree:true})}catch(e){}window.addEventListener('resize',scSoon);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(scSoon);window.addEventListener('pagehide',saveVisit);document.addEventListener('visibilitychange',function(){if(document.hidden)saveVisit()});setInterval(tick,3*6e4);syncSR();setInterval(updTxt,6e4);tgBanner();draw();srcDraw();warm();loadAll();
 })();
 </script>
 </body>
